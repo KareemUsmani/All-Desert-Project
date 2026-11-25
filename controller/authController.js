@@ -1,4 +1,3 @@
-
 const User = require('../models/user');
 const OTP = require('../models/otp');
 
@@ -17,7 +16,7 @@ const transporter = nodemailer.createTransport({
 });
 
 
-// 1. REGISTER
+// 1. REGISTER  
 const register = async (req, res) => {
     try {
         const { username, email, password } = req.body;
@@ -49,7 +48,7 @@ const register = async (req, res) => {
 
         const hashedOTP = await bcrypt.hash(otp, 10);
 
-        const otpExpiry = new Date(Date.now() + 5 * 60 * 1000);
+        const otpExpiry = new Date(Date.now() + 1 * 60 * 1000);
 
         await OTP.create({
             userId: user._id,
@@ -181,16 +180,21 @@ const login = async (req, res) => {
             });
         }
 
+
+
         const token = jwt.sign(
             {
                 userId: user._id,
-                email: user.email
+                email: user.email,
+                role: user.role
             },
             process.env.JWT_SECRET,
             {
                 expiresIn: '1d'
             }
         );
+
+
 
         res.status(200).json({
             message: 'Login successful',
@@ -202,6 +206,81 @@ const login = async (req, res) => {
 
         res.status(500).json({
             message: 'Login failed'
+        });
+    }
+};
+//   { Resend OTP }
+
+const resendOTP = async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        if (!email || typeof email !== 'string') {
+            return res.status(400).json({
+                message: 'Email is required'
+            });
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+
+        // Find user
+        const user = await User.findOne({ email: normalizedEmail });
+
+        if (!user) {
+            return res.status(404).json({
+                message: 'User not found'
+            });
+        }
+
+        // Check verification
+        if (user.isVerified) {
+            return res.status(400).json({
+                message: 'Email already verified'
+            });
+        }
+
+        // Generate new OTP
+        const otp = crypto.randomInt(100000, 1000000).toString();
+
+        const hashedOTP = await bcrypt.hash(otp, 10);
+
+        const otpExpiryMinutes = 5;
+        const otpExpiry = new Date(Date.now() + otpExpiryMinutes * 60 * 1000);
+
+        // Update OTP collection
+        await OTP.findOneAndUpdate(
+            { userId: user._id },
+            {
+                $set: {
+                    otp: hashedOTP,
+                    otpExpiry
+                }
+            },
+            {
+                upsert: true,
+                new: true,
+                runValidators: true,
+                setDefaultsOnInsert: true
+            }
+        );
+
+        // Send email
+        await transporter.sendMail({
+            from: process.env.EMAIL_USER,
+            to: user.email,
+            subject: 'Resend OTP Verification',
+            text: `Your new OTP is ${otp}. It expires in ${otpExpiryMinutes} minutes.`
+        });
+
+        res.status(200).json({
+            message: 'New OTP sent successfully'
+        });
+
+    } catch (error) {
+        console.log(error);
+
+        res.status(500).json({
+            message: error.message
         });
     }
 };
@@ -241,12 +320,125 @@ const logout = (req, res) => {
     });
 };
 
+// Forgot Password
+const forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        const user = await User.findOne({ email });
+
+        if (!user) {
+            return res.status(404).json({
+                message: 'User not found'
+            });
+        }
+
+        // Generate OTP
+        const otp = crypto.randomInt(100000, 1000000).toString();
+
+        user.resetPasswordOTP = await bcrypt.hash(otp, 10);
+
+        user.resetPasswordOTPExpiry = new Date(
+            Date.now() + 5 * 60 * 1000
+        );
+
+        await user.save();
+
+        // Send Email
+        await transporter.sendMail({
+            from: process.env.EMAIL_USER,
+            to: email,
+            subject: 'Password Reset OTP',
+            text: `Your password reset OTP is ${otp}. It will expire in 5 minutes.`
+        });
+
+        res.status(200).json({
+            message: 'Password reset OTP sent successfully'
+        });
+
+    } catch (error) {
+        console.log(error);
+
+        res.status(500).json({
+            message: error.message
+        });
+    }
+};
+// Reset Password
+
+const resetPassword = async (req, res) => {
+    try {
+        const { email, otp, newPassword } = req.body;
+
+        if (!email || !otp || !newPassword) {
+            return res.status(400).json({
+                message: 'All fields are required'
+            });
+        }
+
+        const user = await User.findOne({ email });
+
+        if (!user || !user.resetPasswordOTP) {
+            return res.status(400).json({
+                message: 'Invalid or expired OTP'
+            });
+        }
+
+        // Check OTP expiry
+        if (user.resetPasswordOTPExpiry <= new Date()) {
+            return res.status(400).json({
+                message: 'OTP expired'
+            });
+        }
+
+        // Compare hashed OTP
+        const isMatch = await bcrypt.compare(
+            otp,
+            user.resetPasswordOTP
+        );
+
+        if (!isMatch) {
+            return res.status(400).json({
+                message: 'Invalid OTP'
+            });
+        }
+
+        if (newPassword.length < 8) {
+            return res.status(400).json({
+                message: 'Password must be at least 8 characters'
+            });
+        }
+
+        // Hash new password
+        user.password = await bcrypt.hash(newPassword, 10);
+
+        // Clear OTP
+        user.resetPasswordOTP = null;
+        user.resetPasswordOTPExpiry = null;
+
+        await user.save();
+
+        res.status(200).json({
+            message: 'Password reset successfully'
+        });
+
+    } catch (error) {
+        console.log(error);
+
+        res.status(500).json({
+            message: error.message
+        });
+    }
+};
 
 // Export Controllers
 module.exports = {
     register,
     verifyOTP,
+    resendOTP,
     login,
     getProfile,
-    logout
+    logout,
+    forgotPassword,
+    resetPassword
 };

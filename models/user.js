@@ -18,10 +18,25 @@ const userSchema = new mongoose.Schema({
         required: true
     },
 
-   
+
     isVerified: {
         type: Boolean,
         default: false
+    },
+
+    resetPasswordOTP: {
+        type: String,
+        default: null
+    },
+
+    resetPasswordOTPExpiry: {
+        type: Date,
+        default: null
+    },
+    role: {
+        type: String,
+        enum: ['admin', 'user', 'technician'],
+        default: 'user'
     }
 
 }, { timestamps: true });
