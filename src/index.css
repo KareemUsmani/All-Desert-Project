@@ -3,7 +3,11 @@
 @tailwind utilities;
 
 :root {
-  font-family: Inter, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', 'Segoe UI', sans-serif;
+  --font-heading: 'Poppins', 'Segoe UI', sans-serif;
+  --font-ui: 'Roboto', Arial, sans-serif;
+
+  font-family: var(--font-body);
   line-height: 1.5;
   font-weight: 400;
   color: #111827;
@@ -12,6 +16,23 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+}
+
+button,
+input,
+select,
+textarea,
+nav {
+  font-family: var(--font-ui);
 }
 
 * {
@@ -31,10 +52,4 @@ body {
 
 a {
   text-decoration: none;
-}
-
-.hero-section {
-  background-image: url('./assets/image.png');
-  background-repeat: no-repeat;
-  height: 80vh;
 }

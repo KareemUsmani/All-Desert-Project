@@ -1,0 +1,24 @@
+.contact-field {
+  display: block;
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  color: #111827;
+  font-size: 0.75rem;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+  outline: none;
+}
+
+.contact-field:focus {
+  border-color: #f7cf21;
+  box-shadow: 0 0 0 2px rgb(247 207 33 / 20%);
+}
+
+.contact-field::placeholder {
+  color: #6b7280;
+}
+
+textarea.contact-field {
+  min-height: 6rem;
+}
