@@ -63,12 +63,12 @@ function ContactSection({ contentWidthClass = 'max-w-7xl' }) {
               </li>
               <li className="flex items-center gap-4">
                 <i aria-hidden="true" className="ri-phone-line text-lg"></i>
-                <a href="tel:+17607022216">(760) 702-2216</a>
+                <a href="tel:+923338185347">03338185347</a>
               </li>
               <li className="flex items-center gap-4">
                 <i aria-hidden="true" className="ri-mail-line text-lg"></i>
-                <a href="mailto:info@alldesertappliance.com" className="break-all">
-                  Info@alldesertappliance.com
+                <a href="mailto:kareemusmani80@gmail.com" className="break-all">
+                  kareemusmani80@gmail.com
                 </a>
               </li>
             </ul>
