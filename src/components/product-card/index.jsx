@@ -14,6 +14,7 @@ function ProductCard({
   compareAtPrice,
   imageAlt,
   buttonText = 'Submit A Bid',
+  detailTo,
 }) {
   if (badge) {
     return (
@@ -41,11 +42,11 @@ function ProductCard({
               </del>
             </span>
             <Link
-              to={`/current-inventory?product=${id}`}
+              to={detailTo ?? `/current-inventory?product=${id}`}
               className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gray-950 px-2.5 py-1.5 text-[10px] font-semibold text-white transition-colors hover:bg-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-950"
             >
               {buttonText}
-              <i aria-hidden="true" className="ri-arrow-up-right-line"></i>
+              <i aria-hidden="true" className="fa-solid fa-arrow-up-right-from-square"></i>
             </Link>
           </div>
         </div>
@@ -68,20 +69,20 @@ function ProductCard({
       <div className="flex flex-1 flex-col p-5">
         <h3 className="text-lg font-bold text-gray-950">{name}</h3>
 
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <div className="rounded-xl bg-emerald-50 p-3">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-              <i aria-hidden="true" className="ri-auction-fill"></i>
+        <div className="mt-4 grid grid-cols-2 overflow-hidden rounded-xl border border-gray-800 bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 shadow-[0_10px_24px_rgba(15,23,42,0.16)]">
+          <div className="p-3.5 pr-2">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-400">
+              <i aria-hidden="true" className="fa-solid fa-gavel"></i>
               Current Bid
             </div>
-            <p className="mt-1 text-base font-bold text-gray-950">${currentBid.toFixed(2)}</p>
+            <p className="mt-1 text-base font-bold text-white">${currentBid.toFixed(2)}</p>
           </div>
-          <div className="rounded-xl bg-amber-50 p-3">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
-              <i aria-hidden="true" className="ri-hand-coin-fill"></i>
+          <div className="border-l border-white/10 bg-white/[0.03] p-3.5 pl-3">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#F7CF21]">
+              <i aria-hidden="true" className="fa-solid fa-hand-holding-dollar"></i>
               Buy Now
             </div>
-            <p className="mt-1 text-base font-bold text-gray-950">
+            <p className="mt-1 text-base font-bold text-white">
               ${buyNowPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}
             </p>
           </div>
@@ -98,10 +99,10 @@ function ProductCard({
         </div>
 
         <Link
-          to={`/current-inventory?product=${id}`}
+          to={detailTo ?? `/current-inventory?product=${id}`}
           className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#F7CF21] bg-[#F7CF21] px-5 py-3 text-sm font-semibold text-gray-950 transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
         >
-          {buttonText} <i aria-hidden="true" className="ri-arrow-right-long-fill"></i>
+          {buttonText} <i aria-hidden="true" className="fa-solid fa-arrow-right-long"></i>
         </Link>
       </div>
     </article>

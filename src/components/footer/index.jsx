@@ -9,6 +9,8 @@ const quickLinks = [
   { label: 'Current Inventory', to: '/current-inventory' },
   { label: 'Financing', to: '/financing' },
   { label: 'Contact Us', to: '/contact-us' },
+  { label: 'Bidding Place', to: '/bidding-place' },
+  { label: 'Privacy Policy', to: '/privacy-policy' },
 ]
 
 const socialLinks = [
@@ -83,17 +85,17 @@ function Footer() {
             </li>
             <li className="flex items-center gap-2">
               <i aria-hidden="true" className="ri-phone-line text-gray-400"></i>
-              <a href="tel:+17607022216" className="transition-colors hover:text-[#F7CF21]">
-                760-702-2216
+              <a href="tel:+923338185347" className="transition-colors hover:text-[#F7CF21]">
+                03338185347
               </a>
             </li>
             <li className="flex items-center gap-2">
               <i aria-hidden="true" className="ri-mail-line text-gray-400"></i>
               <a
-                href="mailto:info@alldesertappliance.com"
+                href="mailto:kareemusmani80@gmail.com"
                 className="break-all transition-colors hover:text-[#F7CF21]"
               >
-                info@alldesertappliance.com
+                kareemusmani80@gmail.com
               </a>
             </li>
           </ul>

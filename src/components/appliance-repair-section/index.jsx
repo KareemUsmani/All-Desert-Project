@@ -150,7 +150,7 @@ function ApplianceRepairSection() {
 
             <div className="mt-5 flex flex-wrap gap-2">
               <CommonButton
-                onClick={() => window.location.assign('tel:+17607022216')}
+                onClick={() => window.location.assign('tel:+923338185347')}
                 className="inline-flex items-center gap-3 rounded bg-[#F7CF21] px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
               >
                 Call Us <i aria-hidden="true" className="ri-arrow-right-line"></i>
@@ -159,7 +159,7 @@ function ApplianceRepairSection() {
               <CommonButton
                 onClick={() =>
                   window.location.assign(
-                    'mailto:info@alldesertappliance.com?subject=Appliance%20Repair%20Appointment',
+                    'mailto:kareemusmani80@gmail.com?subject=Appliance%20Repair%20Appointment',
                   )
                 }
                 className="inline-flex items-center gap-3 rounded bg-[#F7CF21] px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"

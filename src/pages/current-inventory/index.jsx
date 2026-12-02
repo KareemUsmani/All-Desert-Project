@@ -92,7 +92,7 @@ function CurrentInventory() {
               us a call and we can help!
             </p>
             <a
-              href="tel:+17607022216"
+              href="tel:+923338185347"
               className="inline-flex items-center gap-3 rounded bg-[#F7CF21] px-5 py-2 text-sm font-semibold text-black transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
             >
               Call Us <i aria-hidden="true" className="ri-arrow-right-line"></i>
