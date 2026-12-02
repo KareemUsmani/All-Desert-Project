@@ -1,3 +1,4 @@
+
 import applianceImage from '../../assets/image.png'
 import AuthImagePanel from '../../components/auth-image-panel'
 import CommonButton from '../../components/button'
@@ -19,11 +20,17 @@ const privacy = [
 ]
 
 function PrivacyPolicy() {
+  const handleAgree = () => {
+    console.log('User accepted Terms & Conditions')
+  }
+
+  const handleDecline = () => {
+    console.log('User declined Terms & Conditions')
+  }
+
   return (
     <main className="grid min-h-screen bg-white md:grid-cols-2">
-      <AuthImagePanel
-        backgroundImage={applianceImage}
-      />
+      <AuthImagePanel backgroundImage={applianceImage} />
 
       <section className="flex min-h-screen items-center justify-center px-6 py-10 sm:px-12">
         <div className="w-full max-w-md">
@@ -57,10 +64,15 @@ function PrivacyPolicy() {
 
           <div className="mt-8 space-y-3">
             <CommonButton
+              type="button"
+              onClick={handleAgree}
               className="w-full rounded bg-[#F7CF21] px-4 py-3 text-sm font-medium text-black transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-600"
               text="I Agree"
             />
+
             <CommonButton
+              type="button"
+              onClick={handleDecline}
               className="w-full rounded bg-black px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
               text="Decline"
             />

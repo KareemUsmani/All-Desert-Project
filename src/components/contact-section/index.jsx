@@ -1,24 +1,64 @@
+
 import './style.css'
+import { useFormik } from 'formik'
+import * as Yup from 'yup'
 import CommonButton from '../button'
 
+const validationSchema = Yup.object({
+  name: Yup.string()
+    .trim()
+    .min(3, 'Name must be at least 3 characters')
+    .max(50, 'Name cannot exceed 50 characters')
+    .required('Name is required'),
+
+  email: Yup.string()
+    .trim()
+    .email('Please enter a valid email address')
+    .required('Email is required'),
+
+  message: Yup.string()
+    .trim()
+    .min(10, 'Message must be at least 10 characters')
+    .max(500, 'Message cannot exceed 500 characters')
+    .required('Message is required'),
+})
+
 function ContactSection({ contentWidthClass = 'max-w-7xl' }) {
+  const formik = useFormik({
+    initialValues: {
+      name: '',
+      email: '',
+      message: '',
+    },
+    validationSchema,
+    onSubmit: (values, { resetForm }) => {
+      console.log('Contact form submitted:', values)
+      resetForm()
+    },
+  })
+
   return (
-    <section className=" contact-section bg-white px-4 py-8 sm:px-6 lg:px-10">
+    <section className="contact-section bg-white px-4 py-8 sm:px-6 lg:px-10">
       <div
         className={`mx-auto grid ${contentWidthClass} gap-10 md:grid-cols-2 md:items-center md:gap-12`}
       >
-        <form
-          className="w-full space-y-2"
-          onSubmit={(event) => event.preventDefault()}
-        >
+        <form className="w-full space-y-2" onSubmit={formik.handleSubmit}>
           <label className="sr-only" htmlFor="contact-name">Name</label>
           <input
             id="contact-name"
             name="name"
             type="text"
             placeholder="Name"
-            className="contact-field"
+            value={formik.values.name}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            className={`contact-field ${
+              formik.touched.name && formik.errors.name ? 'border-red-500' : ''
+            }`}
           />
+          {formik.touched.name && formik.errors.name && (
+            <p className="text-xs text-red-500">{formik.errors.name}</p>
+          )}
 
           <label className="sr-only" htmlFor="contact-email">Email Address</label>
           <input
@@ -26,8 +66,16 @@ function ContactSection({ contentWidthClass = 'max-w-7xl' }) {
             name="email"
             type="email"
             placeholder="Email Address"
-            className="contact-field"
+            value={formik.values.email}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            className={`contact-field ${
+              formik.touched.email && formik.errors.email ? 'border-red-500' : ''
+            }`}
           />
+          {formik.touched.email && formik.errors.email && (
+            <p className="text-xs text-red-500">{formik.errors.email}</p>
+          )}
 
           <label className="sr-only" htmlFor="contact-message">Type Your Messages</label>
           <textarea
@@ -35,10 +83,20 @@ function ContactSection({ contentWidthClass = 'max-w-7xl' }) {
             name="message"
             placeholder="Type Your Messages"
             rows={5}
-            className="contact-field resize-none"
+            value={formik.values.message}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            className={`contact-field resize-none ${
+              formik.touched.message && formik.errors.message ? 'border-red-500' : ''
+            }`}
           />
+          {formik.touched.message && formik.errors.message && (
+            <p className="text-xs text-red-500">{formik.errors.message}</p>
+          )}
+
           <CommonButton
             type="submit"
+            disabled={formik.isSubmitting}
             className="mt-3 w-full rounded bg-[#F7CF21] px-4 py-3 text-sm font-semibold text-black transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-600"
             text="Submit"
           />
