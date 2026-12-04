@@ -14,7 +14,7 @@ const createAdmin = async () => {
         const adminEmail = 'admin@gmail.com';
         const adminPassword = 'Admin@123456';
 
-        // Check if admin already exists
+        // Check if admin alr  eady exists
         const existingAdmin = await User.findOne({
             email: adminEmail
         });

@@ -1,5 +1,5 @@
-
 require('dotenv').config();
+const cors = require('cors');
 
 const express = require('express');
 const cookieParser = require('cookie-parser');
@@ -9,6 +9,11 @@ const routes = require('./routes');
 
 const PORT = 3000;
 const app = express();
+
+app.use(cors({
+    origin: 'http://localhost:5173',
+    credentials: true
+}));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
