@@ -1,5 +1,5 @@
-
-import { Link } from 'react-router-dom'
+import axiosInstance from '../../utils/axiosInstance'
+import { Link, useNavigate } from 'react-router-dom'
 import { useFormik } from 'formik'
 import * as Yup from 'yup'
 
@@ -19,6 +19,7 @@ const validationSchema = Yup.object({
 })
 
 function Login() {
+  const navigate = useNavigate()
   const formik = useFormik({
     initialValues: {
       email: '',
@@ -27,11 +28,48 @@ function Login() {
 
     validationSchema,
 
-    onSubmit: (values) => {
-      // Axios login API baad mein integrate karenge
-      console.log('Login form submitted:', {
-        email: values.email,
-      })
+    onSubmit: async (values, { setSubmitting, setStatus }) => {
+      try {
+        const response = await axiosInstance.post('/auth/login', {
+          email: values.email.trim(),
+          password: values.password,
+        })
+
+        console.log('Login successful:', response.data)
+
+        // Save JWT Token
+        const token = response.data.token
+
+        localStorage.setItem('token', token)
+
+        // Decode JWT payload to get user role
+        const payload = JSON.parse(
+          atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))
+        )
+
+        const role = payload.role
+
+        // Role-based Redirect
+        if (role === 'admin') {
+          navigate('/admin/dashboard')
+        } else if (role === 'technician') {
+          navigate('/technician/dashboard')
+        } else if (role === 'user') {
+          navigate('/user/dashboard')
+        } else {
+          setStatus('Invalid user role')
+        }
+
+      } catch (error) {
+        console.log('Login Error:', error.response?.data)
+
+        setStatus(
+          error.response?.data?.message ||
+          'Invalid email or password'
+        )
+      } finally {
+        setSubmitting(false)
+      }
     },
   })
 
@@ -143,11 +181,19 @@ function Login() {
               )}
             </div>
 
+            {formik.status && (
+              <p className="text-sm text-red-500">
+                {formik.status}
+              </p>
+            )}
+
             <CommonButton
               type="submit"
-              className="flex w-full items-center justify-center gap-3 rounded bg-[#F7CF21] px-4 py-3 font-semibold text-gray-900 transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-600"
+              disabled={formik.isSubmitting}
+              className="flex w-full items-center justify-center gap-3 rounded bg-[#F7CF21] px-4 py-3 font-semibold text-gray-900 transition-colors hover:bg-yellow-400"
             >
-              Sign In <span aria-hidden="true">→</span>
+              {formik.isSubmitting ? 'Logging in...' : 'Sign In'}
+              {!formik.isSubmitting && <span>→</span>}
             </CommonButton>
 
           </form>

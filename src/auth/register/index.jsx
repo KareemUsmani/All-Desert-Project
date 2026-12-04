@@ -1,4 +1,3 @@
-
 import { Link, useNavigate } from 'react-router-dom'
 import { useFormik } from 'formik'
 import * as Yup from 'yup'
@@ -7,6 +6,7 @@ import logo from '../../assets/logo.png'
 import applianceImage from '../../assets/image.png'
 import AuthImagePanel from '../../components/auth-image-panel'
 import CommonButton from '../../components/button'
+import axiosInstance from '../../utils/axiosInstance'
 
 const validationSchema = Yup.object({
   username: Yup.string()
@@ -37,14 +37,34 @@ function Register() {
 
     validationSchema,
 
-    onSubmit: (values) => {
-     
-     console.log('Form submitted with values:', values)
-      // navigate('/otp-verification', {
-      //   state: {
-      //     email: values.email,
-      //   },
-      // })
+
+
+    onSubmit: async (values, { setSubmitting, setStatus }) => {
+      try {
+        const response = await axiosInstance.post('/auth/register', {
+          username: values.username.trim(),
+          email: values.email.trim(),
+          password: values.password,
+        })
+        console.log('Registration successful:', response.data)
+
+        navigate('/otp-verification', {
+          state: {
+            email: values.email.trim(),
+            userId: response.data.userId,
+          },
+        })
+
+      } catch (error) {
+        alert('Registration failed. Please try again.')
+        console.log('Registration Error:', error.response?.data)
+
+        setStatus(
+          error.response?.data?.message || 'Registration failed. Please try again.'
+        )
+      } finally {
+        setSubmitting(false)
+      }
     },
   })
 
@@ -85,11 +105,10 @@ function Register() {
                 Username
               </label>
 
-              <div className={`flex items-center rounded-md border ${
-                formik.touched.username && formik.errors.username
-                  ? 'border-red-500'
-                  : 'border-gray-300'
-              } focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-100`}>
+              <div className={`flex items-center rounded-md border ${formik.touched.username && formik.errors.username
+                ? 'border-red-500'
+                : 'border-gray-300'
+                } focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-100`}>
 
                 <span className="px-3 text-orange-500">@</span>
 
@@ -122,11 +141,10 @@ function Register() {
                 Email
               </label>
 
-              <div className={`flex items-center rounded-md border ${
-                formik.touched.email && formik.errors.email
-                  ? 'border-red-500'
-                  : 'border-gray-300'
-              } focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-100`}>
+              <div className={`flex items-center rounded-md border ${formik.touched.email && formik.errors.email
+                ? 'border-red-500'
+                : 'border-gray-300'
+                } focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-100`}>
 
                 <span className="px-3 text-orange-500">@</span>
 
@@ -159,11 +177,10 @@ function Register() {
                 Password
               </label>
 
-              <div className={`flex items-center rounded-md border ${
-                formik.touched.password && formik.errors.password
-                  ? 'border-red-500'
-                  : 'border-gray-300'
-              } focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-100`}>
+              <div className={`flex items-center rounded-md border ${formik.touched.password && formik.errors.password
+                ? 'border-red-500'
+                : 'border-gray-300'
+                } focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-100`}>
 
                 <span className="px-3 text-orange-500">*</span>
 
@@ -187,15 +204,21 @@ function Register() {
               )}
             </div>
 
+            {formik.status && (
+              <p className="text-sm text-red-500">
+                {formik.status}
+              </p>
+            )}
+
             {/* Submit */}
             <CommonButton
               type="submit"
               disabled={formik.isSubmitting}
-              className="flex w-full items-center justify-center gap-3 rounded bg-[#F7CF21] px-4 py-3 font-semibold text-gray-900 transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-600"
+              className="flex w-full items-center justify-center gap-3 rounded bg-[#F7CF21] px-4 py-3 font-semibold text-gray-900 transition-colors hover:bg-yellow-400"
             >
-              Register <span aria-hidden="true">→</span>
+              {formik.isSubmitting ? 'Registering...' : 'Register'}
+              {!formik.isSubmitting && <span>→</span>}
             </CommonButton>
-
           </form>
 
           <p className="mt-6 text-center text-sm text-gray-700">

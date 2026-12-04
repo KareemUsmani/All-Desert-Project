@@ -1,8 +1,8 @@
-
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useRef } from 'react'
 import { useFormik } from 'formik'
 import * as Yup from 'yup'
+import axiosInstance from '../../utils/axiosInstance'
 
 import applianceImage from '../../assets/image.png'
 import logo from '../../assets/logo.png'
@@ -11,7 +11,11 @@ import CommonButton from '../../components/button'
 
 function OtpVerification() {
   const { state } = useLocation()
-  const email = state?.email || 'Hello@work.com'
+  const navigate = useNavigate()
+
+
+  const email = state?.email
+  const userId = state?.userId
 
   const inputRefs = useRef([])
 
@@ -28,11 +32,61 @@ function OtpVerification() {
 
     validationSchema,
 
-    onSubmit: (values) => {
-      console.log('OTP submitted successfully')
-      // Next step: Axios OTP Verification API
+    onSubmit: async (values, { setSubmitting, setStatus }) => {
+      try {
+        if (!userId) {
+          throw new Error('User ID is missing. Please register again.')
+        }
+
+        const response = await axiosInstance.post('/auth/verify-otp', {
+          userId,
+          otp: values.otp,
+        })
+
+        console.log('OTP Verification:', response.data)
+
+        navigate('/login', {
+          state: {
+            email,
+            message: 'Email verified successfully. Please login.',
+          },
+        })
+
+      } catch (error) {
+        console.log('OTP Error:', error.response?.data)
+
+        setStatus({
+          type: 'error',
+          message:
+            error.response?.data?.message ||
+            error.message ||
+            'OTP verification failed.',
+        })
+      } finally {
+        setSubmitting(false)
+      }
     },
   })
+
+  const handleResendOtp = async () => {
+    try {
+      const response = await axiosInstance.post('/auth/resend-otp', {
+        email,
+      })
+
+      console.log('Resend OTP:', response.data)
+
+      formik.setStatus({
+        type: 'success',
+        message: 'New verification code sent successfully.',
+      })
+
+    } catch (error) {
+  console.log('Error Message:', error.message)
+  console.log('Status:', error.response?.status)
+  console.log('Backend Data:', JSON.stringify(error.response?.data, null, 2))
+}
+  }
 
   const fillOtpFrom = (startIndex, value) => {
     const digits = value.replace(/\D/g, '').slice(0, 6 - startIndex)
@@ -134,11 +188,10 @@ function OtpVerification() {
                       inputRefs.current[index - 1]?.focus()
                     }
                   }}
-                  className={`h-12 w-10 rounded-lg border bg-white text-center text-2xl font-medium text-gray-900 outline-none transition placeholder:text-gray-900 focus:border-[#F7CF21] focus:ring-2 focus:ring-yellow-100 sm:h-[50px] sm:w-[50px] sm:text-3xl ${
-                    formik.touched.otp && formik.errors.otp
-                      ? 'border-red-500'
-                      : 'border-gray-300'
-                  }`}
+                  className={`h-12 w-10 rounded-lg border bg-white text-center text-2xl font-medium text-gray-900 outline-none transition placeholder:text-gray-900 focus:border-[#F7CF21] focus:ring-2 focus:ring-yellow-100 sm:h-[50px] sm:w-[50px] sm:text-3xl ${formik.touched.otp && formik.errors.otp
+                    ? 'border-red-500'
+                    : 'border-gray-300'
+                    }`}
                 />
               ))}
             </div>
@@ -149,15 +202,23 @@ function OtpVerification() {
               </p>
             )}
 
+            {formik.status?.message && (
+              <p
+                className={`mt-3 text-xs ${formik.status.type === 'success'
+                  ? 'text-green-600'
+                  : 'text-red-500'
+                  }`}
+              >
+                {formik.status.message}
+              </p>
+            )}
+
             <p className="mt-5 text-[11px] text-gray-500">
               Haven&apos;t received the verification code?{' '}
               <button
                 type="button"
                 className="font-medium text-[#74411F] hover:underline"
-                onClick={() => {
-                  // Next step: Axios Resend OTP API
-                  console.log('Resend OTP requested')
-                }}
+                onClick={handleResendOtp}
               >
                 Resend it.
               </button>
@@ -165,9 +226,11 @@ function OtpVerification() {
 
             <CommonButton
               type="submit"
-              className="mt-12 w-full rounded bg-[#F7CF21] px-4 py-3 text-sm font-semibold text-black transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-600"
-              text="Submit"
-            />
+              disabled={formik.isSubmitting}
+              className="mt-12 w-full rounded bg-[#F7CF21] px-4 py-3 text-sm font-semibold text-black transition-colors hover:bg-yellow-400"
+            >
+              {formik.isSubmitting ? 'Verifying...' : 'Submit'}
+            </CommonButton>
 
           </form>
         </div>

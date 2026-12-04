@@ -28,6 +28,9 @@ import BiddingMarketplace from '../pages/bidding-marketplace'
 import BroughtPackages from '../pages/brought-packages'
 import Header from '../components/header'
 import Footer from '../components/footer'
+import AdminDashboard from '../dashboards/admin'
+import TechnicianDashboard from '../dashboards/technician'
+import UserDashboard from '../dashboards/user'
 
 function SiteLayout() {
     return (
@@ -71,6 +74,12 @@ const Routes = () => {
                 <Route path='/new-password' element={<NewPassword />} />
                 <Route path='/otp-verification' element={<OtpVerification />} />
                 <Route path='/verify-otp' element={<OtpVerification />} />
+
+                {/* Dashboard Routes */}
+                <Route path='/admin/dashboard' element={<AdminDashboard />} />
+                <Route path='/technician/dashboard' element={<TechnicianDashboard />} />
+                <Route path='/user/dashboard' element={<UserDashboard />} />
+
             </MainRoutes>
         </BrowserRouter>
     )
