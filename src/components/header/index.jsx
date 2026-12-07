@@ -23,6 +23,7 @@ function Header() {
     }, [isSearchOpen])
 
     const profileMenuItems = [
+        { label: 'Dashboard', icon: 'ri-dashboard-3-line', to: '/user/dashboard' },
         { label: 'My Orders', icon: 'ri-stack-line', to: '/orders' },
         { label: 'Payment Options', icon: 'ri-bank-card-line', to: '/payment' },
         { label: 'Address', icon: 'ri-map-pin-line', to: '/address' },

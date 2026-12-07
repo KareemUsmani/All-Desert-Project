@@ -53,3 +53,36 @@ body {
 a {
   text-decoration: none;
 }
+
+/* Account sidebar: hide horizontal scrollbar on mobile */
+.account-nav-scroll {
+  scrollbar-width: none;
+}
+
+.account-nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Dashboard sidebar scrollbar */
+.dashboard-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #d6d3d1 transparent;
+}
+
+.dashboard-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.dashboard-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dashboard-scrollbar::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: #d6d3d1;
+}
+
+.dashboard-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #a8a29e;
+}

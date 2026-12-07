@@ -42,6 +42,13 @@ function Login() {
 
         localStorage.setItem('token', token)
 
+        // Save user details (when the API returns them) so the dashboard
+        // can show the logged-in user's name and email.
+        const loggedInUser = response.data.user ?? response.data.userData
+        if (loggedInUser) {
+          localStorage.setItem('user', JSON.stringify(loggedInUser))
+        }
+
         // Decode JWT payload to get user role
         const payload = JSON.parse(
           atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))

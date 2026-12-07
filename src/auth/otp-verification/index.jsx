@@ -17,6 +17,8 @@ function OtpVerification() {
   const email = state?.email
   const userId = state?.userId
 
+  const purpose = state?.purpose || (userId ? 'registration' : 'reset-password')
+
   const inputRefs = useRef([])
 
   const validationSchema = Yup.object({
@@ -34,27 +36,40 @@ function OtpVerification() {
 
     onSubmit: async (values, { setSubmitting, setStatus }) => {
       try {
-        if (!userId) {
-          throw new Error('User ID is missing. Please register again.')
-        }
-
-        const response = await axiosInstance.post('/auth/verify-otp', {
-          userId,
-          otp: values.otp,
-        })
-
-        console.log('OTP Verification:', response.data)
-
-        navigate('/login', {
-          state: {
+        if (purpose === 'reset-password') {
+          const response = await axiosInstance.post('/auth/verify-reset-otp', {
             email,
-            message: 'Email verified successfully. Please login.',
-          },
-        })
+            otp: values.otp,
+          })
 
+          console.log('Reset OTP Verification:', response.data)
+
+          navigate('/new-password', {
+            state: {
+              email,
+              otp: values.otp,
+            },
+          })
+        } else {
+          if (!userId) {
+            throw new Error('User ID is missing. Please register again.')
+          }
+
+          const response = await axiosInstance.post('/auth/verify-otp', {
+            userId,
+            otp: values.otp,
+          })
+
+          console.log('OTP Verification:', response.data)
+
+          navigate('/login', {
+            state: {
+              email,
+              message: 'Email verified successfully. Please login.',
+            },
+          })
+        }
       } catch (error) {
-        console.log('OTP Error:', error.response?.data)
-
         setStatus({
           type: 'error',
           message:
@@ -82,10 +97,10 @@ function OtpVerification() {
       })
 
     } catch (error) {
-  console.log('Error Message:', error.message)
-  console.log('Status:', error.response?.status)
-  console.log('Backend Data:', JSON.stringify(error.response?.data, null, 2))
-}
+      console.log('Error Message:', error.message)
+      console.log('Status:', error.response?.status)
+      console.log('Backend Data:', JSON.stringify(error.response?.data, null, 2))
+    }
   }
 
   const fillOtpFrom = (startIndex, value) => {

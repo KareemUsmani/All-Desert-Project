@@ -1,8 +1,10 @@
 
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useFormik } from 'formik'
 import * as Yup from 'yup'
+
+import axiosInstance from '../../utils/axiosInstance'
 
 import applianceImage from '../../assets/image.png'
 import logo from '../../assets/logo.png'
@@ -23,6 +25,12 @@ function NewPassword() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
+  const { state } = useLocation()
+  const navigate = useNavigate()
+
+  const email = state?.email
+  const otp = state?.otp
+
   const formik = useFormik({
     initialValues: {
       password: '',
@@ -31,10 +39,37 @@ function NewPassword() {
 
     validationSchema,
 
-    onSubmit: (values) => {
-      console.log('New password submitted successfully')
+    onSubmit: async (values, { setSubmitting, setStatus }) => {
+      try {
+        if (!email || !otp) {
+          throw new Error('Email or OTP is missing. Please verify OTP again.')
+        }
 
-      // Next step: Axios Reset Password API
+        const response = await axiosInstance.post('/auth/reset-password', {
+          email,
+          otp,
+          newPassword: values.password,
+        })
+
+        console.log('Reset Password:', response.data)
+
+        navigate('/login', {
+          state: {
+            email,
+            message: 'Password reset successfully. Please login with your new password.',
+          },
+        })
+      } catch (error) {
+        setStatus({
+          type: 'error',
+          message:
+            error.response?.data?.message ||
+            error.message ||
+            'Unable to reset password.',
+        })
+      } finally {
+        setSubmitting(false)
+      }
     },
   })
 
@@ -174,12 +209,24 @@ function NewPassword() {
               )}
             </div>
 
+            {/* API Status */}
+            {formik.status?.message && (
+              <p className={`text-center text-xs ${
+                formik.status.type === 'success'
+                  ? 'text-green-600'
+                  : 'text-red-500'
+              }`}>
+                {formik.status.message}
+              </p>
+            )}
+
             {/* Submit */}
             <div className="pt-3">
               <CommonButton
                 type="submit"
-                className="w-full rounded bg-[#F7CF21] px-4 py-3 text-sm font-semibold text-black transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-600"
-                text="Save New Password"
+                disabled={formik.isSubmitting}
+                className="w-full rounded bg-[#F7CF21] px-4 py-3 text-sm font-semibold text-black transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-600 disabled:cursor-not-allowed disabled:opacity-60"
+                text={formik.isSubmitting ? 'Saving...' : 'Save New Password'}
               />
             </div>
 
@@ -202,3 +249,8 @@ function NewPassword() {
 }
 
 export default NewPassword
+
+
+
+
+

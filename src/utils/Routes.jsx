@@ -67,6 +67,7 @@ const Routes = () => {
                     <Route path='/profile' element={<Profile />} />
                     <Route path='/bidding-marketplace' element={<BiddingMarketplace />} />
                     <Route path='/brought-packages' element={<BroughtPackages />} />
+                    <Route path='/user/dashboard' element={<UserDashboard />} />
                 </Route>
                 <Route path='/login' element={<Login />} />
                 <Route path='/register' element={<Register />} />
@@ -78,7 +79,6 @@ const Routes = () => {
                 {/* Dashboard Routes */}
                 <Route path='/admin/dashboard' element={<AdminDashboard />} />
                 <Route path='/technician/dashboard' element={<TechnicianDashboard />} />
-                <Route path='/user/dashboard' element={<UserDashboard />} />
 
             </MainRoutes>
         </BrowserRouter>

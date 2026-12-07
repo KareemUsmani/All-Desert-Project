@@ -1,7 +1,8 @@
 
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useFormik } from 'formik'
 import * as Yup from 'yup'
+import axiosInstance from '../../utils/axiosInstance'
 
 import logo from '../../assets/logo.png'
 import backgroundImage from '../../assets/forgot-password-background.png'
@@ -16,6 +17,8 @@ const validationSchema = Yup.object({
 })
 
 function ForgotPassword() {
+  const navigate = useNavigate()
+
   const formik = useFormik({
     initialValues: {
       email: '',
@@ -23,9 +26,35 @@ function ForgotPassword() {
 
     validationSchema,
 
-    onSubmit: (values) => {
-      // Forgot password API baad mein integrate karenge
-      console.log('Reset password email:', values.email)
+    onSubmit: async (values, { setSubmitting, setStatus }) => {
+      try {
+        const response = await axiosInstance.post(
+          '/auth/forgot-password',
+          {
+            email: values.email.trim(),
+          }
+        )
+
+        console.log('Forgot Password:', response.data)
+
+        navigate('/otp-verification', {
+          state: {
+            email: values.email.trim(),
+            purpose: 'reset-password',
+          },
+        })
+      } catch (error) {
+        console.log('Forgot Password Error:', error.response?.data)
+
+        setStatus({
+          type: 'error',
+          message:
+            error.response?.data?.message ||
+            'Unable to send password reset OTP.',
+        })
+      } finally {
+        setSubmitting(false)
+      }
     },
   })
 
@@ -57,7 +86,7 @@ function ForgotPassword() {
             </h1>
 
             <p className="mt-2 text-sm leading-6 text-gray-500">
-              Enter your email address and we&apos;ll send you instructions to reset your password.
+              Enter your email address and we'll send you instructions to reset your password.
             </p>
           </div>
 
@@ -96,11 +125,21 @@ function ForgotPassword() {
               )}
             </div>
 
+            {formik.status?.message && (
+              <p className="text-sm text-red-500">
+                {formik.status.message}
+              </p>
+            )}
+
             <CommonButton
               type="submit"
+              disabled={formik.isSubmitting}
               className="flex w-full items-center justify-center gap-3 rounded bg-[#F7CF21] px-4 py-3 font-semibold text-gray-900 transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-600"
             >
-              Reset Password <span aria-hidden="true">→</span>
+              {formik.isSubmitting ? 'Sending OTP...' : 'Reset Password'}
+              {!formik.isSubmitting && (
+                <span aria-hidden="true">→</span>
+              )}
             </CommonButton>
 
           </form>
