@@ -1,5 +1,5 @@
 import axiosInstance from '../../utils/axiosInstance'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useFormik } from 'formik'
 import * as Yup from 'yup'
 
@@ -20,6 +20,9 @@ const validationSchema = Yup.object({
 
 function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const adminRequired = Boolean(location.state?.adminRequired)
+  const technicianRequired = Boolean(location.state?.technicianRequired)
   const formik = useFormik({
     initialValues: {
       email: '',
@@ -42,11 +45,25 @@ function Login() {
 
         localStorage.setItem('token', token)
 
+        // A new login always replaces the previous account's cached details.
+        ;['user', 'authUser', 'currentUser'].forEach((key) => {
+          localStorage.removeItem(key)
+          sessionStorage.removeItem(key)
+        })
+
         // Save user details (when the API returns them) so the dashboard
         // can show the logged-in user's name and email.
         const loggedInUser = response.data.user ?? response.data.userData
         if (loggedInUser) {
           localStorage.setItem('user', JSON.stringify(loggedInUser))
+        } else {
+          try {
+            const profileResponse = await axiosInstance.get('/auth/profile')
+            const profileUser = profileResponse.data?.user ?? profileResponse.data?.userData
+            if (profileUser) localStorage.setItem('user', JSON.stringify(profileUser))
+          } catch {
+            // The shell falls back to the token payload if this call fails.
+          }
         }
 
         // Decode JWT payload to get user role
@@ -108,6 +125,17 @@ function Login() {
               Welcome back to All Desert Appliance.
             </p>
           </div>
+
+          {(adminRequired || technicianRequired) && (
+            <p className="mb-6 flex items-start gap-2 rounded-lg border border-[#F7CF21]/60 bg-[#FFF9DE] px-4 py-3 text-sm text-[#7a6a2e]">
+              <i className="ri-shield-user-line mt-0.5 text-base" aria-hidden="true" />
+              <span>
+                {adminRequired
+                  ? 'Admin access required. Please sign in with an administrator account.'
+                  : 'Technician access required. Please sign in with a technician account.'}
+              </span>
+            </p>
+          )}
 
           <form onSubmit={formik.handleSubmit} className="space-y-5">
 

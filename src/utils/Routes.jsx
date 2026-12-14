@@ -31,6 +31,23 @@ import Footer from '../components/footer'
 import AdminDashboard from '../dashboards/admin'
 import TechnicianDashboard from '../dashboards/technician'
 import UserDashboard from '../dashboards/user'
+import UserBookings from '../dashboards/user/bookings'
+import UserBookAppliance from '../dashboards/user/book-appliance'
+import UserProfile from '../dashboards/user/profile'
+import UserNotifications from '../dashboards/user/notifications'
+import AdminProducts from '../dashboards/admin/products'
+import AdminUsers from '../dashboards/admin/users'
+import AdminTechnicians from '../dashboards/admin/technicians'
+import AdminOrders from '../dashboards/admin/orders'
+import AdminBookings from '../dashboards/admin/bookings'
+import AdminNotifications from '../dashboards/admin/notifications'
+import AdminSettings from '../dashboards/admin/settings'
+import AdminRevenue from '../dashboards/admin/revenue'
+import AdminRoute from '../auth/admin-route'
+import TechnicianRoute from '../auth/technician-route'
+import TechnicianBookings from '../dashboards/technician/bookings'
+import TechnicianProfile from '../dashboards/technician/profile'
+import TechnicianNotifications from '../dashboards/technician/notifications'
 
 function SiteLayout() {
     return (
@@ -67,7 +84,6 @@ const Routes = () => {
                     <Route path='/profile' element={<Profile />} />
                     <Route path='/bidding-marketplace' element={<BiddingMarketplace />} />
                     <Route path='/brought-packages' element={<BroughtPackages />} />
-                    <Route path='/user/dashboard' element={<UserDashboard />} />
                 </Route>
                 <Route path='/login' element={<Login />} />
                 <Route path='/register' element={<Register />} />
@@ -76,9 +92,33 @@ const Routes = () => {
                 <Route path='/otp-verification' element={<OtpVerification />} />
                 <Route path='/verify-otp' element={<OtpVerification />} />
 
-                {/* Dashboard Routes */}
-                <Route path='/admin/dashboard' element={<AdminDashboard />} />
-                <Route path='/technician/dashboard' element={<TechnicianDashboard />} />
+                {/* Admin Dashboard Routes (admin account required) */}
+                <Route element={<AdminRoute />}>
+                    <Route path='/admin/dashboard' element={<AdminDashboard />} />
+                    <Route path='/admin/users' element={<AdminUsers />} />
+                    <Route path='/admin/technicians' element={<AdminTechnicians />} />
+                    <Route path='/admin/products' element={<AdminProducts />} />
+                    <Route path='/admin/orders' element={<AdminOrders />} />
+                    <Route path='/admin/bookings' element={<AdminBookings />} />
+                    <Route path='/admin/revenue' element={<AdminRevenue />} />
+                    <Route path='/admin/notifications' element={<AdminNotifications />} />
+                    <Route path='/admin/settings' element={<AdminSettings />} />
+                </Route>
+
+                {/* Customer Dashboard Routes */}
+                <Route path='/user/dashboard' element={<UserDashboard />} />
+                <Route path='/user/bookings' element={<UserBookings />} />
+                <Route path='/user/book-appliance' element={<UserBookAppliance />} />
+                <Route path='/user/profile' element={<UserProfile />} />
+                <Route path='/user/notifications' element={<UserNotifications />} />
+
+                {/* Technician Dashboard Routes (technician account required) */}
+                <Route element={<TechnicianRoute />}>
+                    <Route path='/technician/dashboard' element={<TechnicianDashboard />} />
+                    <Route path='/technician/bookings' element={<TechnicianBookings />} />
+                    <Route path='/technician/profile' element={<TechnicianProfile />} />
+                    <Route path='/technician/notifications' element={<TechnicianNotifications />} />
+                </Route>
 
             </MainRoutes>
         </BrowserRouter>

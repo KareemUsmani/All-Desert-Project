@@ -4,7 +4,7 @@ const getInitials = (name) => {
   return `${parts[0][0]}${parts[1]?.[0] ?? ''}`.toUpperCase()
 }
 
-const normalizeUser = (data = {}) => {
+export const normalizeUser = (data = {}, fallbackName = 'User') => {
   const name =
     data.name ||
     data.fullName ||
@@ -16,11 +16,11 @@ const normalizeUser = (data = {}) => {
     data.userName ||
     data.user_name ||
     data.email?.split('@')[0] ||
-    'User'
+    fallbackName
 
   return {
     name,
-    firstName: name.split(' ')[0] || 'User',
+    firstName: name.split(' ')[0] || fallbackName,
     email: data.email || '',
     avatar: data.avatar || data.profileImage || data.profile_image || data.image || '',
     role: data.role || '',
@@ -42,31 +42,35 @@ const readTokenPayload = () => {
 /**
  * Reads the logged-in user from localStorage (saved by the login flow)
  * or from the JWT payload. UI-only: no backend calls.
+ *
+ * A saved user object is ignored when it belongs to a different account than
+ * the current token, so switching accounts never shows the previous user.
  */
 export function getLoggedInUser(fallbackName = 'User') {
   const payload = readTokenPayload()
+  const payloadEmail = payload?.email?.toLowerCase()
 
   for (const key of ['user', 'authUser', 'currentUser']) {
     const stored = localStorage.getItem(key) || sessionStorage.getItem(key)
     if (!stored) continue
     try {
       const data = JSON.parse(stored)
-      return normalizeUser({ ...(payload || {}), ...(data.user ?? data) })
+      const candidate = data.user ?? data
+      const storedEmail = candidate?.email?.toLowerCase()
+
+      if (payloadEmail && storedEmail && storedEmail !== payloadEmail) {
+        continue
+      }
+
+      return normalizeUser({ ...(payload || {}), ...candidate }, fallbackName)
     } catch {
       // Ignore invalid JSON and fall back to the token.
     }
   }
 
-  if (payload) return normalizeUser(payload)
+  if (payload) return normalizeUser(payload, fallbackName)
 
-  return {
-    name: fallbackName,
-    firstName: fallbackName,
-    email: '',
-    avatar: '',
-    role: '',
-    initials: getInitials(fallbackName),
-  }
+  return normalizeUser({ name: fallbackName }, fallbackName)
 }
 
 export default getLoggedInUser

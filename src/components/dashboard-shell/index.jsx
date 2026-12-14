@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import logo from '../../assets/logo.png'
-import { getLoggedInUser } from '../../utils/getLoggedInUser'
+import axiosInstance from '../../utils/axiosInstance'
+import { getLoggedInUser, normalizeUser } from '../../utils/getLoggedInUser'
 
 const profileLinks = [
   { label: 'View Website', icon: 'ri-global-line', to: '/' },
@@ -9,12 +10,89 @@ const profileLinks = [
   { label: 'Settings', icon: 'ri-settings-3-line', to: '/setting' },
 ]
 
+const adminProfileLinks = [
+  { label: 'View Website', icon: 'ri-global-line', to: '/' },
+  { label: 'My Profile', icon: 'ri-user-3-line', to: '/admin/settings' },
+  { label: 'Notifications', icon: 'ri-notification-3-line', to: '/admin/notifications' },
+  { label: 'Settings', icon: 'ri-settings-3-line', to: '/admin/settings' },
+]
+
+const userProfileLinks = [
+  { label: 'View Website', icon: 'ri-global-line', to: '/' },
+  { label: 'My Profile', icon: 'ri-user-3-line', to: '/user/profile' },
+  { label: 'My Bookings', icon: 'ri-calendar-check-line', to: '/user/bookings' },
+  { label: 'Settings', icon: 'ri-settings-3-line', to: '/setting' },
+]
+
+const technicianProfileLinks = [
+  { label: 'View Website', icon: 'ri-global-line', to: '/' },
+  { label: 'My Profile', icon: 'ri-user-3-line', to: '/technician/profile' },
+  { label: 'My Bookings', icon: 'ri-calendar-check-line', to: '/technician/bookings' },
+]
+
+const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/i, '')
+
+const resolveAvatarUrl = (image) => {
+  const value = (image || '').trim()
+  if (!value) return ''
+  if (/^(https?:|data:|blob:)/i.test(value)) return value
+  if (value.startsWith('/uploads/') || value.startsWith('uploads/')) {
+    return `${API_ORIGIN}/${value.replace(/^\/+/, '')}`
+  }
+  if (value.startsWith('/')) return value
+  return `${API_ORIGIN}/uploads/${value.replace(/^\/+/, '')}`
+}
+
 function DashboardShell({ panelTitle, roleLabel, fallbackName = 'User', navItems, searchPlaceholder = 'Search...', children }) {
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
-  const [user] = useState(() => getLoggedInUser(fallbackName))
+  const [user, setUser] = useState(() => getLoggedInUser(fallbackName))
   const profileRef = useRef(null)
+
+  const isAdminArea = location.pathname.startsWith('/admin')
+  const isUserArea = location.pathname.startsWith('/user')
+  const isTechnicianArea = location.pathname.startsWith('/technician')
+  let activeProfileLinks = profileLinks
+  if (isAdminArea) activeProfileLinks = adminProfileLinks
+  else if (isUserArea) activeProfileLinks = userProfileLinks
+  else if (isTechnicianArea) activeProfileLinks = technicianProfileLinks
+  let notificationsTo = '/notification'
+  if (isAdminArea) notificationsTo = '/admin/notifications'
+  else if (isUserArea) notificationsTo = '/user/notifications'
+  else if (isTechnicianArea) notificationsTo = '/technician/notifications'
+  const avatarSrc = resolveAvatarUrl(user.avatar)
+
+  // Show the real logged-in account (name, email, avatar) instead of stale
+  // localStorage data left behind by a previous session.
+  useEffect(() => {
+    let active = true
+
+    axiosInstance
+      .get('/auth/profile')
+      .then((response) => {
+        const profile = response.data?.user
+        if (active && profile) {
+          setUser(normalizeUser(profile, fallbackName))
+        }
+      })
+      .catch(() => {
+        // Keep the locally cached identity when the profile call fails.
+      })
+
+    return () => {
+      active = false
+    }
+  }, [fallbackName])
+
+  const handleSignOut = () => {
+    ;['token', 'user', 'authUser', 'currentUser'].forEach((key) => {
+      localStorage.removeItem(key)
+      sessionStorage.removeItem(key)
+    })
+    setProfileOpen(false)
+    setSidebarOpen(false)
+  }
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
@@ -50,7 +128,7 @@ function DashboardShell({ panelTitle, roleLabel, fallbackName = 'User', navItems
 
       <aside
         aria-label={`${panelTitle} navigation`}
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-gray-200 bg-white transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-60 flex-col border-r border-gray-200 bg-white transition-transform duration-300 ease-in-out lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -112,8 +190,18 @@ function DashboardShell({ panelTitle, roleLabel, fallbackName = 'User', navItems
 
         <div className="border-t border-gray-100 p-4">
           <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F7CF21] text-xs font-bold text-gray-950">
+            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F7CF21] text-xs font-bold text-gray-950">
               {user.initials}
+              {avatarSrc && (
+                <img
+                  src={avatarSrc}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover"
+                  onError={(event) => {
+                    event.currentTarget.style.display = 'none'
+                  }}
+                />
+              )}
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold text-gray-950">{user.name}</span>
@@ -122,6 +210,7 @@ function DashboardShell({ panelTitle, roleLabel, fallbackName = 'User', navItems
           </div>
           <Link
             to="/login"
+            onClick={handleSignOut}
             className="mt-2 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-500 transition hover:bg-red-50 hover:text-red-600"
           >
             <i className="ri-logout-box-r-line text-lg" aria-hidden="true" />
@@ -130,7 +219,7 @@ function DashboardShell({ panelTitle, roleLabel, fallbackName = 'User', navItems
         </div>
       </aside>
 
-      <div className="lg:pl-72">
+      <div className="lg:pl-60">
         <header className="sticky top-0 z-30 border-b border-gray-200/70 bg-white/90 backdrop-blur">
           <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
             <button
@@ -167,7 +256,7 @@ function DashboardShell({ panelTitle, roleLabel, fallbackName = 'User', navItems
               </label>
 
               <Link
-                to="/notification"
+                to={notificationsTo}
                 aria-label="Notifications"
                 className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-lg text-gray-600 transition hover:border-gray-300 hover:text-gray-950"
               >
@@ -182,8 +271,18 @@ function DashboardShell({ panelTitle, roleLabel, fallbackName = 'User', navItems
                   aria-haspopup="menu"
                   className="flex items-center gap-2 rounded-full border border-gray-200 bg-white p-1 pr-2 transition hover:border-gray-300"
                 >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F7CF21] text-[11px] font-bold text-gray-950">
+                  <span className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#F7CF21] text-[11px] font-bold text-gray-950">
                     {user.initials}
+                    {avatarSrc && (
+                      <img
+                        src={avatarSrc}
+                        alt=""
+                        className="absolute inset-0 h-full w-full object-cover"
+                        onError={(event) => {
+                          event.currentTarget.style.display = 'none'
+                        }}
+                      />
+                    )}
                   </span>
                   <span className="hidden text-xs font-semibold text-gray-700 md:block">{user.firstName}</span>
                   <i className="ri-arrow-down-s-line text-base text-gray-400" aria-hidden="true" />
@@ -198,9 +297,9 @@ function DashboardShell({ panelTitle, roleLabel, fallbackName = 'User', navItems
                       <p className="text-sm font-semibold text-gray-950">{user.name}</p>
                       {user.email && <p className="truncate text-xs text-gray-500">{user.email}</p>}
                     </div>
-                    {profileLinks.map((link) => (
+                    {activeProfileLinks.map((link) => (
                       <Link
-                        key={link.to}
+                        key={link.label}
                         to={link.to}
                         role="menuitem"
                         onClick={() => setProfileOpen(false)}
@@ -213,7 +312,7 @@ function DashboardShell({ panelTitle, roleLabel, fallbackName = 'User', navItems
                     <Link
                       to="/login"
                       role="menuitem"
-                      onClick={() => setProfileOpen(false)}
+                      onClick={handleSignOut}
                       className="mt-1 flex items-center gap-2.5 border-t border-gray-100 px-4 py-2.5 text-sm text-red-600 transition hover:bg-red-50"
                     >
                       <i className="ri-logout-box-r-line text-base" aria-hidden="true" />

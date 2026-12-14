@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import CommonButton from '../button'
 import logo from '../../assets/logo.png'
+import { getLoggedInUser } from '../../utils/getLoggedInUser'
 
 
 function Header() {
@@ -10,6 +11,7 @@ function Header() {
     const [isAppliancesMenuOpen, setIsAppliancesMenuOpen] = useState(false)
     const [isSearchOpen, setIsSearchOpen] = useState(false)
     const [searchValue, setSearchValue] = useState('')
+    const user = getLoggedInUser()
     const searchInputRef = useRef(null)
     const location = useLocation()
     const isHomePage = location.pathname === '/'
@@ -22,17 +24,65 @@ function Header() {
         }
     }, [isSearchOpen])
 
-    const profileMenuItems = [
-        { label: 'Dashboard', icon: 'ri-dashboard-3-line', to: '/user/dashboard' },
-        { label: 'My Orders', icon: 'ri-stack-line', to: '/orders' },
-        { label: 'Payment Options', icon: 'ri-bank-card-line', to: '/payment' },
-        { label: 'Address', icon: 'ri-map-pin-line', to: '/address' },
-        { label: 'Bidding Marketplace', icon: 'ri-bar-chart-2-line', to: '/bidding-marketplace' },
-        { label: 'Notifications', icon: 'ri-notification-3-line', to: '/notification' },
-        { label: 'Help', icon: 'ri-question-line', to: '/help' },
-        { label: 'Settings', icon: 'ri-settings-3-line', to: '/setting' },
-        { label: 'Logout', icon: 'ri-logout-box-r-line', to: '/login' },
-    ]
+    const isLoggedIn = Boolean(localStorage.getItem('token'))
+    const role = user.role
+    const isAdmin = role === 'admin'
+    const isTechnician = role === 'technician'
+
+    const roleLabel = isAdmin ? 'Administrator' : isTechnician ? 'Technician' : 'Customer'
+
+    const dashboardLink = isAdmin
+        ? '/admin/dashboard'
+        : isTechnician
+            ? '/technician/dashboard'
+            : '/user/dashboard'
+
+    const profileLink = isAdmin
+        ? '/admin/settings'
+        : isTechnician
+            ? '/technician/profile'
+            : '/user/profile'
+
+    const notificationsLink = isAdmin
+        ? '/admin/notifications'
+        : isTechnician
+            ? '/technician/notifications'
+            : '/user/notifications'
+
+    const profileMenuItems = isLoggedIn
+        ? [
+            { label: 'Dashboard', icon: 'ri-dashboard-3-line', to: dashboardLink },
+            ...(isAdmin
+                ? [
+                    { label: 'Users', icon: 'ri-group-line', to: '/admin/users' },
+                    { label: 'Bookings', icon: 'ri-calendar-check-line', to: '/admin/bookings' },
+                ]
+                : [
+                    { label: 'My Bookings', icon: 'ri-calendar-check-line', to: isTechnician ? '/technician/bookings' : '/user/bookings' },
+                ]),
+            { label: 'Notifications', icon: 'ri-notification-3-line', to: notificationsLink },
+            { label: isAdmin ? 'Settings' : 'My Profile', icon: 'ri-user-3-line', to: profileLink },
+            ...(!isAdmin && !isTechnician
+                ? [
+                    { label: 'My Orders', icon: 'ri-stack-line', to: '/orders' },
+                    { label: 'Settings', icon: 'ri-settings-3-line', to: '/setting' },
+                    { label: 'Help', icon: 'ri-question-line', to: '/help' },
+                ]
+                : []),
+        ]
+        : [
+            { label: 'Help', icon: 'ri-question-line', to: '/help' },
+            { label: 'Contact Us', icon: 'ri-customer-service-2-line', to: '/contact-us' },
+        ]
+
+    const handleLogout = () => {
+        ;['token', 'user', 'authUser', 'currentUser'].forEach((key) => {
+            localStorage.removeItem(key)
+            sessionStorage.removeItem(key)
+        })
+        setIsProfileMenuOpen(false)
+        setIsMenuOpen(false)
+    }
 
     const applianceLinks = [
         { label: 'Appliance Repairs', to: '/appliance-repairs' },
@@ -198,7 +248,16 @@ function Header() {
                                         className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-2 text-[13px] font-medium tracking-normal text-gray-800 transition-colors hover:text-yellow-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-500"
                                     >
                                         <i aria-hidden="true" className="fa-solid fa-user text-sm"></i>
-                                        Profile
+                                        {isLoggedIn ? (
+                                            <span className="flex max-w-[8rem] items-center gap-1.5">
+                                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F7CF21] text-[10px] font-bold text-gray-950">
+                                                    {user.initials}
+                                                </span>
+                                                <span className="truncate">{user.firstName}</span>
+                                            </span>
+                                        ) : (
+                                            'Profile'
+                                        )}
                                         <i aria-hidden="true" className="ri-arrow-down-s-line text-base"></i>
                                     </button>
                                 </div>
@@ -207,22 +266,41 @@ function Header() {
                                         id="profile-menu"
                                         className="absolute left-0 top-full z-50 mt-2 w-64 overflow-hidden border border-gray-300 bg-white shadow-lg lg:left-auto lg:right-0"
                                     >
-                                        <div className="grid grid-cols-2 gap-2 border-b border-gray-200 px-3 py-3">
-                                            <Link
-                                                to="/login"
-                                                onClick={() => { setIsProfileMenuOpen(false); setIsMenuOpen(false) }}
-                                                className="px-3 py-2 text-center text-sm font-semibold text-gray-800 transition-colors hover:text-yellow-700"
-                                            >
-                                                Login
-                                            </Link>
-                                            <Link
-                                                to="/register"
-                                                onClick={() => { setIsProfileMenuOpen(false); setIsMenuOpen(false) }}
-                                                className="px-3 py-2 text-center text-sm font-semibold text-yellow-800 transition-colors hover:text-yellow-600"
-                                            >
-                                                Register
-                                            </Link>
-                                        </div>
+                                        {isLoggedIn ? (
+                                            <div className="flex items-center gap-3 border-b border-gray-200 px-4 py-3">
+                                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F7CF21] text-xs font-bold text-gray-950">
+                                                    {user.initials}
+                                                </span>
+                                                <div className="min-w-0">
+                                                    <p className="truncate text-sm font-semibold text-gray-950">
+                                                        {user.name}
+                                                    </p>
+                                                    <p className="truncate text-xs text-gray-500">
+                                                        {user.email || roleLabel}
+                                                    </p>
+                                                    <span className="mt-1 inline-flex rounded-full bg-[#FBEBA0]/70 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#7a6a2e]">
+                                                        {roleLabel}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div className="grid grid-cols-2 gap-2 border-b border-gray-200 px-3 py-3">
+                                                <Link
+                                                    to="/login"
+                                                    onClick={() => { setIsProfileMenuOpen(false); setIsMenuOpen(false) }}
+                                                    className="px-3 py-2 text-center text-sm font-semibold text-gray-800 transition-colors hover:text-yellow-700"
+                                                >
+                                                    Login
+                                                </Link>
+                                                <Link
+                                                    to="/register"
+                                                    onClick={() => { setIsProfileMenuOpen(false); setIsMenuOpen(false) }}
+                                                    className="px-3 py-2 text-center text-sm font-semibold text-yellow-800 transition-colors hover:text-yellow-600"
+                                                >
+                                                    Register
+                                                </Link>
+                                            </div>
+                                        )}
                                         {profileMenuItems.map((item) => (
                                             <Link
                                                 key={item.label}
@@ -231,12 +309,22 @@ function Header() {
                                                     setIsProfileMenuOpen(false)
                                                     setIsMenuOpen(false)
                                                 }}
-                                                className="flex items-center gap-3 border-t border-gray-200 px-3 py-2.5 text-sm text-gray-900 transition-colors hover:text-yellow-700"
+                                                className="flex items-center gap-3 border-t border-gray-200 px-3 py-2.5 text-sm text-gray-900 transition-colors first:border-t-0 hover:text-yellow-700"
                                             >
                                                 <i aria-hidden="true" className={`${item.icon} text-base`}></i>
                                                 {item.label}
                                             </Link>
                                         ))}
+                                        {isLoggedIn && (
+                                            <Link
+                                                to="/login"
+                                                onClick={handleLogout}
+                                                className="flex items-center gap-3 border-t border-gray-200 px-3 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+                                            >
+                                                <i aria-hidden="true" className="ri-logout-box-r-line text-base"></i>
+                                                Logout
+                                            </Link>
+                                        )}
                                     </div>
                                 )}
                             </li>
