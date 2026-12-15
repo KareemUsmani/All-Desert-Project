@@ -240,6 +240,57 @@ const cancelBooking = async (req, res) => {
 };
 
 
+// Admin: update any booking status
+const adminUpdateBookingStatus = async (req, res) => {
+    try {
+        const { status } = req.body;
+
+        const allowedStatuses = [
+            'pending',
+            'assigned',
+            'in-progress',
+            'completed',
+            'cancelled'
+        ];
+
+        if (!allowedStatuses.includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid booking status'
+            });
+        }
+
+        const booking = await Booking.findByIdAndUpdate(
+            req.params.id,
+            { $set: { status } },
+            {
+                returnDocument: 'after',
+                runValidators: true
+            }
+        );
+
+        if (!booking) {
+            return res.status(404).json({
+                success: false,
+                message: 'Booking not found'
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: 'Booking status updated successfully',
+            booking
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
 module.exports = {
     createBooking,
     getMyBookings,
@@ -247,5 +298,6 @@ module.exports = {
     assignTechnician,
     getTechnicianBookings,
     updateBookingStatus,
-    cancelBooking
+    cancelBooking,
+    adminUpdateBookingStatus
 };

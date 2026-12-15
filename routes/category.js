@@ -5,11 +5,20 @@ const authMiddleware = require('../utils/authMiddleware');
 const roleMiddleware = require('../utils/roleMiddleware');
 
 const {
+    createCategory,
     getAllCategories,
     getSingleCategory,
     updateCategory
 } = require('../controller/categoryController');
 
+
+// Create Category (Admin Only)
+router.post(
+    '/',
+    authMiddleware,
+    roleMiddleware('admin'),
+    createCategory
+);
 
 // Get All Categories
 router.get('/', getAllCategories);

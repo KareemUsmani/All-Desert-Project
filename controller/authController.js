@@ -1,25 +1,29 @@
 const User = require('../models/user');
 const OTP = require('../models/otp');
+const ActivityLog = require('../models/activityLog');
 
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 
+
 // Email Transporter
 const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-    }
+  host: 'smtp.gmail.com',
+  port: 587,
+  secure: false,
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS
+  }
 });
 
 
 // 1. REGISTER  
 const register = async (req, res) => {
     try {
-        const { username, email, password } = req.body;
+        const { username, email, password, image } = req.body;
 
         if (!username || !email || !password) {
             return res.status(400).json({
@@ -40,7 +44,8 @@ const register = async (req, res) => {
         const user = await User.create({
             username,
             email,
-            password: hashedPassword
+            password: hashedPassword,
+            image: image || ''
         });
 
         // Generate OTP
@@ -135,6 +140,14 @@ const verifyOTP = async (req, res) => {
         await user.save();
 
         await OTP.deleteOne({ _id: otpRecord._id });
+
+        await ActivityLog.create({
+            action: 'USER_REGISTERED',
+            description: `${user.username} registered a new account`,
+            performedBy: user._id,
+            targetId: user._id,
+            targetType: 'User'
+        });
 
         res.status(200).json({
             message: 'Email verified successfully'
@@ -313,6 +326,117 @@ const getProfile = async (req, res) => {
 };
 
 
+// Update Profile (username / profile image)
+const updateProfile = async (req, res) => {
+    try {
+        const { username, image } = req.body;
+
+        const updateData = {};
+
+        if (username !== undefined) {
+            if (!String(username).trim()) {
+                return res.status(400).json({
+                    message: 'Username cannot be empty'
+                });
+            }
+            updateData.username = String(username).trim();
+        }
+
+        if (image !== undefined) {
+            updateData.image = String(image).trim();
+        }
+
+        if (Object.keys(updateData).length === 0) {
+            return res.status(400).json({
+                message: 'Nothing to update'
+            });
+        }
+
+        const user = await User.findByIdAndUpdate(
+            req.user.userId,
+            updateData,
+            { new: true }
+        ).select('-password -resetPasswordOTP -resetPasswordOTPExpiry');
+
+        if (!user) {
+            return res.status(404).json({
+                message: 'User not found'
+            });
+        }
+
+        res.status(200).json({
+            message: 'Profile updated successfully',
+            user
+        });
+
+    } catch (error) {
+        console.log(error);
+
+        res.status(500).json({
+            message: 'Profile update failed'
+        });
+    }
+};
+
+
+// Change Password (logged-in user)
+const changePassword = async (req, res) => {
+    try {
+        const { currentPassword, newPassword } = req.body;
+
+        if (!currentPassword || !newPassword) {
+            return res.status(400).json({
+                message: 'Current and new password are required'
+            });
+        }
+
+        if (String(newPassword).length < 8) {
+            return res.status(400).json({
+                message: 'New password must be at least 8 characters'
+            });
+        }
+
+        const user = await User.findById(req.user.userId);
+
+        if (!user) {
+            return res.status(404).json({
+                message: 'User not found'
+            });
+        }
+
+        const isMatch = await bcrypt.compare(currentPassword, user.password);
+
+        if (!isMatch) {
+            return res.status(400).json({
+                message: 'Current password is incorrect'
+            });
+        }
+
+        const isSame = await bcrypt.compare(newPassword, user.password);
+
+        if (isSame) {
+            return res.status(400).json({
+                message: 'New password must be different from the current password'
+            });
+        }
+
+        user.password = await bcrypt.hash(newPassword, 10);
+        await user.save();
+
+        res.status(200).json({
+            message: 'Password updated successfully'
+        });
+
+    } catch (error) {
+        console.log(error);
+
+        res.status(500).json({
+            message: 'Password update failed'
+        });
+    }
+};
+
+
 // 5. LOGOUT
 const logout = (req, res) => {
     res.status(200).json({
@@ -431,6 +555,55 @@ const resetPassword = async (req, res) => {
     }
 };
 
+const verifyResetOtp = async (req, res) => {
+    try {
+        const { email, otp } = req.body;
+
+        if (!email || !otp) {
+            return res.status(400).json({
+                message: 'Email and OTP are required'
+            });
+        }
+
+        const user = await User.findOne({ email });
+
+        if (!user || !user.resetPasswordOTP) {
+            return res.status(400).json({
+                message: 'Invalid or expired OTP'
+            });
+        }
+
+        if (user.resetPasswordOTPExpiry <= new Date()) {
+            return res.status(400).json({
+                message: 'OTP expired'
+            });
+        }
+
+        const isMatch = await bcrypt.compare(
+            otp,
+            user.resetPasswordOTP
+        );
+
+        if (!isMatch) {
+            return res.status(400).json({
+                message: 'Invalid OTP'
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: 'OTP verified successfully'
+        });
+
+    } catch (error) {
+        console.log(error);
+
+        return res.status(500).json({
+            message: error.message
+        });
+    }
+};
+
 // Export Controllers
 module.exports = {
     register,
@@ -438,7 +611,10 @@ module.exports = {
     resendOTP,
     login,
     getProfile,
+    updateProfile,
+    changePassword,
     logout,
     forgotPassword,
-    resetPassword
+    resetPassword,
+    verifyResetOtp
 };

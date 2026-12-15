@@ -1,6 +1,7 @@
-
 const express = require('express');
 const router = express.Router();
+
+const upload = require('../config/multer');
 
 const {
     createProduct,
@@ -26,6 +27,7 @@ router.post(
     '/',
     authMiddleware,
     roleMiddleware('admin'),
+    upload.single('image'),
     createProduct
 );
 
@@ -77,7 +79,7 @@ router.delete(
     authMiddleware,
     roleMiddleware('admin'),
     deleteProduct
-);
+);  
 
 // UPDATE PRODUCT STOCK
 router.put(

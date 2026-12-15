@@ -18,6 +18,11 @@ const userSchema = new mongoose.Schema({
         required: true
     },
 
+    image: {
+        type: String,
+        default: ''
+    },
+
 
     isVerified: {
         type: Boolean,

@@ -7,9 +7,12 @@ const {
     resendOTP,
     login,
     getProfile,
+    updateProfile,
+    changePassword,
     logout,
     forgotPassword,
-    resetPassword
+    resetPassword,
+    verifyResetOtp
 } = require('../controller/authController');
 
 const authMiddleware = require('../utils/authMiddleware');
@@ -25,10 +28,16 @@ router.post('/login', login);
 
 router.get('/profile', authMiddleware, getProfile);
 
+router.put('/profile', authMiddleware, updateProfile);
+
+router.put('/change-password', authMiddleware, changePassword);
+
 router.post('/logout', logout);
 
 router.post('/forgot-password', forgotPassword);
 
 router.post('/reset-password', resetPassword);
+
+router.post('/verify-reset-otp', verifyResetOtp);
 
 module.exports = router;
