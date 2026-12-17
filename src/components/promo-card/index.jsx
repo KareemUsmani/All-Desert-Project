@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import CommonButton from '../button'
 
 function PromoCard({
@@ -5,9 +6,12 @@ function PromoCard({
   description,
   image,
   buttonText,
+  to,
   className = '',
   contentClassName = 'items-start justify-end',
 }) {
+  const navigate = useNavigate()
+
   return (
     <article className={`group relative min-h-[220px] overflow-hidden rounded bg-gray-950 shadow-md ${className}`}>
       <img
@@ -21,6 +25,7 @@ function PromoCard({
         <p className="mt-2 max-w-sm text-sm text-gray-100">{description}</p>
         <CommonButton
           type="button"
+          onClick={() => to && navigate(to)}
           className="mt-4 inline-flex items-center gap-3 rounded border border-[#F7CF21] bg-[#F7CF21] px-5 py-2 font-semibold text-black transition-colors hover:border-white hover:bg-black hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           {buttonText} <i aria-hidden="true" className="ri-arrow-right-long-fill"></i>

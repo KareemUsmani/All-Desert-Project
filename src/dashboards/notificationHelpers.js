@@ -9,9 +9,12 @@ export const getReadIds = (key) => {
   }
 }
 
+export const NOTIFICATIONS_UPDATED_EVENT = 'all-desert:notifications-updated'
+
 export const saveReadIds = (key, ids) => {
   try {
     localStorage.setItem(key, JSON.stringify(ids))
+    window.dispatchEvent(new Event(NOTIFICATIONS_UPDATED_EVENT))
   } catch {
     // Ignore storage errors.
   }

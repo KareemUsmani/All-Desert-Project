@@ -1,10 +1,77 @@
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ContactSection from '../../components/contact-section'
 import MarketplaceBanner from '../../components/marketplace-banner'
+import axiosInstance from '../../utils/axiosInstance'
 import inventoryImage from '../../assets/image (8).png'
 import qualityImage from '../../assets/image (7).png'
 
+const PHONE_NUMBER = '03338185347'
+const PHONE_HREF = 'tel:+923338185347'
+
+const getCategoryId = (category) => {
+  if (!category) return ''
+  return typeof category === 'string' ? category : String(category._id || '')
+}
+
+// Shown only if the categories API returns nothing, so the page never looks empty.
+const FALLBACK_CATEGORIES = [
+  'Washing Machines (top loading and front loading)',
+  'Dryers (both gas and electric)',
+  'Refrigerator/Freezers',
+  'Freezers',
+  'Stoves/Ovens',
+  'Dishwashers',
+]
+
 function UsedAppliance() {
+  const [categories, setCategories] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+
+    async function loadCategories() {
+      setLoading(true)
+
+      try {
+        const response = await axiosInstance.get('/categories')
+        if (!active) return
+
+        const apiCategories =
+          response.data?.success === false ? [] : response.data?.categories || []
+
+        setCategories(
+          apiCategories.filter((category) => category.isActive !== false)
+        )
+      } catch (err) {
+        if (!active) return
+        console.error('Used appliances categories API error:', err)
+        setCategories([])
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    loadCategories()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Keep the category list stable and readable, and show the original static
+  // list when the API has no categories at all.
+  const categoryItems = useMemo(() => {
+    if (categories.length > 0) {
+      return categories.map((category) => ({
+        key: getCategoryId(category) || category.name,
+        label: category.name,
+      }))
+    }
+    return FALLBACK_CATEGORIES.map((label) => ({ key: label, label }))
+  }, [categories])
+
   return (
     <main>
       <MarketplaceBanner />
@@ -40,13 +107,14 @@ function UsedAppliance() {
 
               <div className="mt-6 flex flex-wrap gap-2">
                 <a
-                  href="tel:+923338185347"
+                  href={PHONE_HREF}
+                  aria-label={`Call us at ${PHONE_NUMBER}`}
                   className="inline-flex items-center gap-3 rounded bg-[#F7CF21] px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                 >
                   Call Us <i aria-hidden="true" className="ri-arrow-right-line"></i>
                 </a>
                 <Link
-                  to="/market-place"
+                  to="/current-inventory"
                   className="inline-flex items-center gap-3 rounded bg-[#F7CF21] px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                 >
                   Check Out Our Current Inventory
@@ -86,12 +154,15 @@ function UsedAppliance() {
                 Our Inventory Of Quality Used Appliances Include:
               </h2>
               <ul className="list-disc space-y-2 pl-5 text-sm leading-6 text-gray-700 sm:text-base">
-                <li>Washing Machines (top loading and front loading)</li>
-                <li>Dryers (both gas and electric)</li>
-                <li>Refrigerator/Freezers</li>
-                <li>Freezers</li>
-                <li>Stoves/Ovens</li>
-                <li>Dishwashers</li>
+                {loading ? (
+                  Array.from({ length: 5 }).map((_, index) => (
+                    <li key={`category-skeleton-${index}`} className="list-none">
+                      <span className="block h-4 w-3/4 animate-pulse rounded bg-gray-100" />
+                    </li>
+                  ))
+                ) : (
+                  categoryItems.map((item) => <li key={item.key}>{item.label}</li>)
+                )}
               </ul>
             </div>
           </div>

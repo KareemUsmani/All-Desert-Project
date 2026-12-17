@@ -1,49 +1,85 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import PageBanner from '../../components/page-banner'
 import AccountSidebar from '../../components/account-sidebar'
 import EmptyState from '../../components/empty-state'
+import axiosInstance from '../../utils/axiosInstance'
+import { formatPrice, getApiError, resolveImageUrl } from '../../utils/productUtils'
 
-const getBrand = (number) => {
-  if (number.startsWith('4')) return 'Visa'
-  if (number.startsWith('5')) return 'Master Card'
-  return 'Card'
+const readTokenPayload = () => {
+  try {
+    const token = localStorage.getItem('token')
+    if (!token) return null
+    const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return JSON.parse(atob(base64))
+  } catch {
+    return null
+  }
 }
 
+const shortOrderId = (id = '') => id.slice(-6).toUpperCase()
+
+const formatDate = (value) => {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+}
+
+const paymentLabel = (method) =>
+  method === 'card' ? 'Card on Delivery' : 'Cash on Delivery'
+
 function Payment() {
-  const [cards, setCards] = useState([])
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [form, setForm] = useState({ number: '', expiry: '', cvv: '' })
+  const payload = readTokenPayload()
+  const isExpired = Boolean(payload?.exp) && payload.exp * 1000 < Date.now()
+  const isCustomer = Boolean(payload) && !isExpired && payload.role === 'user'
+
+  const [orders, setOrders] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    if (!isModalOpen) return undefined
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setIsModalOpen(false)
+    if (!isCustomer) {
+      setLoading(false)
+      return undefined
     }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [isModalOpen])
 
-  const handleAddCard = (event) => {
-    event.preventDefault()
-    const digits = form.number.replace(/\D/g, '')
-    if (!digits) return
-    setCards((current) => [
-      ...current,
-      {
-        id: Date.now(),
-        brand: getBrand(digits),
-        last4: digits.slice(-4).padStart(4, '•'),
-        balance: '0.00',
-      },
-    ])
-    setForm({ number: '', expiry: '', cvv: '' })
-    setIsModalOpen(false)
-  }
+    let active = true
+
+    async function loadOrders() {
+      setLoading(true)
+      setLoadError('')
+
+      try {
+        const response = await axiosInstance.get('/orders/my-order')
+        if (!active) return
+        setOrders(response.data?.orders || [])
+      } catch (error) {
+        if (!active) return
+        console.error('Payment page orders error:', error)
+        setLoadError(getApiError(error, 'Payment history could not be loaded. Please try again.'))
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    loadOrders()
+
+    return () => {
+      active = false
+    }
+  }, [isCustomer, reloadKey])
+
+  const totals = useMemo(() => {
+    const paid = orders
+      .filter((order) => order.paymentStatus === 'paid' && order.status !== 'cancelled')
+      .reduce((sum, order) => sum + (Number(order.totalAmount) || 0), 0)
+    const pending = orders
+      .filter((order) => order.paymentStatus !== 'paid' && order.status !== 'cancelled')
+      .reduce((sum, order) => sum + (Number(order.totalAmount) || 0), 0)
+    return { paid, pending, count: orders.length }
+  }, [orders])
 
   return (
     <>
@@ -54,123 +90,205 @@ function Payment() {
           <AccountSidebar />
 
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold text-gray-950">My Payment Options</h2>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(true)}
-                className="text-sm font-medium text-gray-900 transition hover:text-orange-500"
-              >
-                Add New Card
-              </button>
-            </div>
-
-            <div className="mt-4 rounded border border-gray-300 bg-white">
-              {cards.length === 0 ? (
-                <EmptyState variant="cards" title="No Cards Saved" />
-              ) : (
-                <ul className="space-y-4 p-5">
-                  {cards.map((card) => (
-                    <li
-                      key={card.id}
-                      className="flex items-center gap-4 rounded bg-[#F6F6F6] px-5 py-4"
+            {!isCustomer ? (
+              <div className="rounded-2xl border border-gray-200 bg-white">
+                <EmptyState
+                  title="Sign in to view payment options"
+                  description="Please sign in with your customer account to see payment methods and payment history."
+                  action={
+                    <Link
+                      to="/login"
+                      state={{ userRequired: true, from: '/payment' }}
+                      className="inline-flex h-11 items-center justify-center rounded-lg bg-[#F7CF21] px-5 text-sm font-semibold text-gray-950 transition hover:bg-[#e7c01a]"
                     >
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[9px] font-extrabold tracking-tight text-gray-700 shadow-sm">
-                        {card.brand === 'Master Card' ? 'MC' : card.brand.toUpperCase()}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-gray-900">{card.brand}</p>
-                        <p className="text-xs tracking-[0.2em] text-gray-500">**** **** **** {card.last4}</p>
-                        <p className="mt-1 text-xs text-gray-500">
-                          Balance <span className="font-semibold text-gray-900">${card.balance}</span>
+                      Sign In
+                    </Link>
+                  }
+                />
+              </div>
+            ) : (
+              <>
+                <h2 className="text-lg font-semibold text-gray-950">Payment Methods</h2>
+                <p className="mt-1 text-sm text-gray-500">
+                  We do not store card numbers. Choose a method during checkout and pay when
+                  your order arrives.
+                </p>
+
+                <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                  <article className="rounded-2xl border border-[#F7CF21] bg-[#FFF9DE]/50 p-5">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl text-gray-950 shadow-sm">
+                      <i className="ri-money-dollar-circle-line" aria-hidden="true" />
+                    </span>
+                    <h3 className="mt-3 text-sm font-semibold text-gray-950">Cash on Delivery</h3>
+                    <p className="mt-1 text-xs leading-5 text-gray-600">
+                      Pay in cash when your order is delivered to your address.
+                    </p>
+                    <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                      Available
+                    </span>
+                  </article>
+
+                  <article className="rounded-2xl border border-gray-200 bg-white p-5">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F6F6F6] text-xl text-gray-950">
+                      <i className="ri-bank-card-line" aria-hidden="true" />
+                    </span>
+                    <h3 className="mt-3 text-sm font-semibold text-gray-950">Card on Delivery</h3>
+                    <p className="mt-1 text-xs leading-5 text-gray-600">
+                      Swipe or insert your debit/credit card on the courier&apos;s terminal at
+                      delivery.
+                    </p>
+                    <span className="mt-3 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                      Available
+                    </span>
+                  </article>
+
+                  <article className="rounded-2xl border border-gray-200 bg-white p-5">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#F6F6F6] text-xl text-gray-400">
+                      <i className="ri-secure-payment-line" aria-hidden="true" />
+                    </span>
+                    <h3 className="mt-3 text-sm font-semibold text-gray-950">Online Payment</h3>
+                    <p className="mt-1 text-xs leading-5 text-gray-600">
+                      Pay online before delivery. Coming soon once our payment gateway is
+                      connected.
+                    </p>
+                    <span className="mt-3 inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-gray-500">
+                      Coming Soon
+                    </span>
+                  </article>
+                </div>
+
+                <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-semibold text-gray-950">Payment Activity</h2>
+                    <p className="mt-1 text-sm text-gray-500">
+                      Payment status of your orders. Delivered orders are marked as paid.
+                    </p>
+                  </div>
+                  <Link
+                    to="/orders"
+                    className="text-sm font-semibold text-gray-700 underline underline-offset-2 hover:text-gray-950"
+                  >
+                    View My Orders
+                  </Link>
+                </div>
+
+                {loading ? (
+                  <div className="mt-4 space-y-3">
+                    {Array.from({ length: 3 }).map((_, index) => (
+                      <div
+                        key={`payment-skeleton-${index}`}
+                        className="h-20 animate-pulse rounded-2xl bg-gray-100"
+                      />
+                    ))}
+                  </div>
+                ) : loadError ? (
+                  <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-8 text-center">
+                    <p className="text-sm font-medium text-red-700">{loadError}</p>
+                    <button
+                      type="button"
+                      onClick={() => setReloadKey((key) => key + 1)}
+                      className="mt-3 rounded bg-white px-3 py-1.5 text-xs font-semibold text-red-700 shadow-sm"
+                    >
+                      Try Again
+                    </button>
+                  </div>
+                ) : orders.length === 0 ? (
+                  <div className="mt-4 rounded-2xl border border-gray-200 bg-white">
+                    <EmptyState
+                      title="No payment activity yet"
+                      description="Place your first order to see its payment status here."
+                      action={
+                        <Link
+                          to="/market-place"
+                          className="inline-flex h-10 items-center justify-center rounded-lg bg-[#F7CF21] px-5 text-sm font-semibold text-gray-950 transition hover:bg-[#e7c01a]"
+                        >
+                          Browse Marketplace
+                        </Link>
+                      }
+                    />
+                  </div>
+                ) : (
+                  <>
+                    <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                      <div className="rounded-xl border border-gray-200 bg-white p-4">
+                        <p className="text-xs text-gray-500">Total orders</p>
+                        <p className="mt-1 text-xl font-bold text-gray-950">{totals.count}</p>
+                      </div>
+                      <div className="rounded-xl border border-gray-200 bg-white p-4">
+                        <p className="text-xs text-gray-500">Pending payment</p>
+                        <p className="mt-1 text-xl font-bold text-amber-600">
+                          ${formatPrice(totals.pending)}
                         </p>
                       </div>
-                      <span className="h-5 w-5 shrink-0 rounded-full border border-gray-300 bg-white" aria-hidden="true" />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+                      <div className="rounded-xl border border-gray-200 bg-white p-4">
+                        <p className="text-xs text-gray-500">Paid</p>
+                        <p className="mt-1 text-xl font-bold text-emerald-600">
+                          ${formatPrice(totals.paid)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <ul className="mt-4 space-y-3">
+                      {orders.map((order) => {
+                        const isCancelled = order.status === 'cancelled'
+                        const isPaid = order.paymentStatus === 'paid' && !isCancelled
+                        const firstItem = order.items?.[0]?.product
+                        return (
+                          <li
+                            key={order._id}
+                            className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-100 bg-gray-50">
+                                {resolveImageUrl(firstItem?.image) ? (
+                                  <img
+                                    src={resolveImageUrl(firstItem.image)}
+                                    alt={firstItem?.name || 'Order item'}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <i className="ri-shopping-bag-3-line text-gray-400" aria-hidden="true" />
+                                )}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-gray-950">
+                                  Order #{shortOrderId(order._id)}
+                                </p>
+                                <p className="truncate text-xs text-gray-500">
+                                  {formatDate(order.createdAt)} · {paymentLabel(order.paymentMethod)} ·{' '}
+                                  {(order.items || []).reduce((sum, item) => sum + (item.quantity || 0), 0)}{' '}
+                                  item(s)
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+                              <span className="text-sm font-bold text-gray-950">
+                                ${formatPrice(order.totalAmount)}
+                              </span>
+                              <span
+                                className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${
+                                  isCancelled
+                                    ? 'bg-red-50 text-red-600'
+                                    : isPaid
+                                      ? 'bg-emerald-50 text-emerald-700'
+                                      : 'bg-amber-50 text-amber-700'
+                                }`}
+                              >
+                                {isCancelled ? 'Cancelled' : isPaid ? 'Paid' : 'Pay on Delivery'}
+                              </span>
+                            </div>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </>
+                )}
+              </>
+            )}
           </div>
         </div>
       </div>
-
-      {/* Add card modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="add-card-title"
-            className="relative w-full max-w-lg rounded bg-white p-6 shadow-2xl sm:p-8"
-          >
-            <button
-              type="button"
-              onClick={() => setIsModalOpen(false)}
-              aria-label="Close add card form"
-              className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#F7CF21] text-gray-950 transition hover:bg-[#F7CF21]"
-            >
-              <i className="ri-close-line text-xl" aria-hidden="true" />
-            </button>
-
-            <h2 id="add-card-title" className="sr-only">
-              Add card
-            </h2>
-
-            <form onSubmit={handleAddCard} className="mt-4 space-y-5">
-              <div>
-                <label htmlFor="card-number" className="mb-2 block text-sm font-medium text-gray-700">
-                  Card Number
-                </label>
-                <input
-                  id="card-number"
-                  value={form.number}
-                  onChange={(event) => setForm((current) => ({ ...current, number: event.target.value }))}
-                  inputMode="numeric"
-                  placeholder="1234567899"
-                  className="h-12 w-full rounded border border-transparent bg-[#F6F6F6] px-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#F7CF21] focus:bg-white focus:ring-2 focus:ring-[#F7CF21]/30"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="card-expiry" className="mb-2 block text-sm font-medium text-gray-700">
-                    Expire no.
-                  </label>
-                  <input
-                    id="card-expiry"
-                    value={form.expiry}
-                    onChange={(event) => setForm((current) => ({ ...current, expiry: event.target.value }))}
-                    placeholder="1234567899"
-                    className="h-12 w-full rounded border border-transparent bg-[#F6F6F6] px-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#F7CF21] focus:bg-white focus:ring-2 focus:ring-[#F7CF21]/30"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="card-cvv" className="mb-2 block text-sm font-medium text-gray-700">
-                    CVV
-                  </label>
-                  <input
-                    id="card-cvv"
-                    value={form.cvv}
-                    onChange={(event) => setForm((current) => ({ ...current, cvv: event.target.value }))}
-                    inputMode="numeric"
-                    placeholder="1234567899"
-                    className="h-12 w-full rounded border border-transparent bg-[#F6F6F6] px-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#F7CF21] focus:bg-white focus:ring-2 focus:ring-[#F7CF21]/30"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="flex w-full items-center justify-center gap-3 rounded bg-[#F7CF21] px-4 py-3 text-sm font-semibold text-gray-950 transition hover:bg-yellow-400"
-              >
-                Add Card
-                <i className="ri-arrow-right-line" aria-hidden="true" />
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
     </>
   )
 }

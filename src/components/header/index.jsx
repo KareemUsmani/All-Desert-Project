@@ -1,9 +1,50 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import CommonButton from '../button'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import logo from '../../assets/logo.png'
 import { getLoggedInUser } from '../../utils/getLoggedInUser'
+import { useCart } from '../../context/CartContext'
 
+const primaryLinks = [
+    { label: 'Home', to: '/' },
+    { label: 'Market Place', to: '/market-place' },
+    { label: 'Current Inventory', to: '/current-inventory' },
+    { label: 'Bidding Place', to: '/bidding-place' },
+]
+
+const applianceLinks = [
+    {
+        label: 'Appliance Repairs',
+        description: 'Doorstep repair service',
+        to: '/appliance-repairs',
+    },
+    {
+        label: 'Appliance Parts',
+        description: 'Genuine replacement parts',
+        to: '/appliance-parts',
+    },
+    {
+        label: 'Used Appliances',
+        description: 'Tested and ready to use',
+        to: '/used-appliances',
+    },
+]
+
+const secondaryLinks = [
+    { label: 'Financing', to: '/financing' },
+    { label: 'Contact Us', to: '/contact-us' },
+]
+
+const socialLinks = [
+    { label: 'TikTok', href: 'https://www.tiktok.com/', icon: 'ri-tiktok-fill' },
+    { label: 'Instagram', href: 'https://www.instagram.com/', icon: 'ri-instagram-line' },
+    { label: 'X', href: 'https://twitter.com/', icon: 'ri-twitter-x-fill' },
+]
+
+const iconButtonClass =
+    'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-lg text-gray-700 transition-colors hover:border-[#F7CF21] hover:bg-[#FFF9DE] hover:text-gray-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7CF21]'
+
+const activeIconButtonClass =
+    'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#F7CF21] bg-[#FFF7D6] text-lg text-gray-950 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7CF21]'
 
 function Header() {
     const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -11,24 +52,17 @@ function Header() {
     const [isAppliancesMenuOpen, setIsAppliancesMenuOpen] = useState(false)
     const [isSearchOpen, setIsSearchOpen] = useState(false)
     const [searchValue, setSearchValue] = useState('')
+    const { itemCount } = useCart()
     const user = getLoggedInUser()
     const searchInputRef = useRef(null)
+    const headerRef = useRef(null)
     const location = useLocation()
-    const isHomePage = location.pathname === '/'
-
-    const isActive = (path) => location.pathname === path
-
-    useEffect(() => {
-        if (isSearchOpen) {
-            searchInputRef.current?.focus()
-        }
-    }, [isSearchOpen])
+    const navigate = useNavigate()
 
     const isLoggedIn = Boolean(localStorage.getItem('token'))
     const role = user.role
     const isAdmin = role === 'admin'
     const isTechnician = role === 'technician'
-
     const roleLabel = isAdmin ? 'Administrator' : isTechnician ? 'Technician' : 'Customer'
 
     const dashboardLink = isAdmin
@@ -70,284 +104,577 @@ function Header() {
                 ]
                 : []),
         ]
-        : [
-            { label: 'Help', icon: 'ri-question-line', to: '/help' },
-            { label: 'Contact Us', icon: 'ri-customer-service-2-line', to: '/contact-us' },
-        ]
+        : []
+
+    const closeMenus = () => {
+        setIsMenuOpen(false)
+        setIsProfileMenuOpen(false)
+        setIsAppliancesMenuOpen(false)
+    }
+
+    const closeAllMenus = () => {
+        closeMenus()
+        setIsSearchOpen(false)
+    }
+
+    const isNavActive = (path) => {
+        if (path === '/') return location.pathname === '/'
+        if (path === '/market-place') {
+            return location.pathname === '/market-place' || location.pathname === '/product-details'
+        }
+        if (path === '/bidding-place') {
+            return ['/bidding-place', '/bidding-place-details', '/bidding-marketplace'].includes(location.pathname)
+        }
+        return location.pathname === path || location.pathname.startsWith(`${path}/`)
+    }
+
+    const isApplianceActive = applianceLinks.some((link) => isNavActive(link.to))
+
+    const navLinkClass = (active) =>
+        `relative flex items-center gap-1 rounded-lg px-2.5 py-2 text-[13px] transition-colors xl:px-3 ${
+            active
+                ? 'font-semibold text-[#8a7617]'
+                : 'font-medium text-gray-600 hover:text-gray-950'
+        }`
+
+    useEffect(() => {
+        if (isSearchOpen) {
+            searchInputRef.current?.focus()
+        }
+    }, [isSearchOpen])
+
+    // Close open panels when the route changes.
+    useEffect(() => {
+        closeAllMenus()
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [location.pathname, location.search])
+
+    useEffect(() => {
+        const handleOutsideClick = (event) => {
+            if (headerRef.current && !headerRef.current.contains(event.target)) {
+                closeMenus()
+            }
+        }
+
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                closeAllMenus()
+            }
+        }
+
+        document.addEventListener('mousedown', handleOutsideClick)
+        document.addEventListener('keydown', handleKeyDown)
+
+        return () => {
+            document.removeEventListener('mousedown', handleOutsideClick)
+            document.removeEventListener('keydown', handleKeyDown)
+        }
+    }, [])
 
     const handleLogout = () => {
         ;['token', 'user', 'authUser', 'currentUser'].forEach((key) => {
             localStorage.removeItem(key)
             sessionStorage.removeItem(key)
         })
-        setIsProfileMenuOpen(false)
+        closeAllMenus()
+    }
+
+    const handleSearchSubmit = (event) => {
+        event.preventDefault()
+        const term = searchValue.trim()
+        navigate(term ? `/market-place?search=${encodeURIComponent(term)}` : '/market-place')
+        setIsSearchOpen(false)
         setIsMenuOpen(false)
     }
 
-    const applianceLinks = [
-        { label: 'Appliance Repairs', to: '/appliance-repairs' },
-        { label: 'Appliance Parts', to: '/appliance-parts' },
-        { label: 'Used Appliances', to: '/used-appliances' },
-    ]
-
-    const navigationLinks = [
-        { label: 'Home', to: '/' },
-        { label: 'Market Place', to: '/market-place' },
-        { label: 'Current Inventory', to: '/current-inventory' },
-        { label: 'Bidding Place', to: '/bidding-place' },
-        { label: 'Privacy Policy', to: '/privacy-policy' },
-        { label: 'Financing', to: '/financing' },
-        { label: 'Contact Us', to: '/contact-us' },
-    ]
-
     return (
         <>
-            <header className="header w-full h-full flex justify-between flex-col items-center shadow-md">
-                <div className="upper-header w-full bg-[#F7CF21] py-1.5">
-                    <div className="mx-auto flex max-w-[84rem] flex-col items-center justify-between gap-1 px-4 sm:flex-row md:px-7">
-                    <div className="hidden gap-4 text-lg sm:flex">
-                        <a href="https://www.tiktok.com/" target="_blank" rel="noreferrer" aria-label="TikTok">
-                            <i className="ri-tiktok-fill"></i>
+            {/* Slim utility bar */}
+            <div className="bg-gray-950 text-gray-300">
+                <div className="mx-auto flex h-9 max-w-[84rem] items-center justify-between gap-3 px-4 text-[11px] sm:text-xs md:px-7">
+                    <div className="flex min-w-0 items-center gap-4">
+                        <a
+                            href="tel:+923338185347"
+                            className="inline-flex items-center gap-1.5 whitespace-nowrap transition-colors hover:text-[#F7CF21]"
+                        >
+                            <i aria-hidden="true" className="ri-phone-fill text-[#F7CF21]"></i>
+                            <span>0333 8185347</span>
                         </a>
-                        <a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram">
-                            <i className="ri-instagram-line"></i>
-                        </a>
-                        <a href="https://twitter.com/" target="_blank" rel="noreferrer" aria-label="X">
-                            <i className="ri-twitter-x-fill"></i>
-                        </a>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs font-medium sm:text-sm">
-                        <a href="mailto:kareemusmani80@gmail.com" className="inline-flex items-center gap-1.5 hover:underline">
-                            <i className="ri-mail-fill"></i> kareemusmani80@gmail.com
-                        </a>
-                        <a href="tel:+923338185347" className="inline-flex items-center gap-1.5 hover:underline">
-                            <i className="ri-phone-fill"></i> 03338185347
+                        <a
+                            href="mailto:kareemusmani80@gmail.com"
+                            className="hidden items-center gap-1.5 transition-colors hover:text-[#F7CF21] md:inline-flex"
+                        >
+                            <i aria-hidden="true" className="ri-mail-fill text-[#F7CF21]"></i>
+                            <span>kareemusmani80@gmail.com</span>
                         </a>
                     </div>
+
+                    <div className="flex shrink-0 items-center gap-4">
+                        <span className="hidden items-center gap-1.5 text-gray-400 sm:inline-flex">
+                            <i aria-hidden="true" className="ri-map-pin-2-fill text-[#F7CF21]"></i>
+                            <span>Cathedral City, CA</span>
+                        </span>
+                        <div className="flex items-center gap-3">
+                            {socialLinks.map((social) => (
+                                <a
+                                    key={social.label}
+                                    href={social.href}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    aria-label={social.label}
+                                    className="text-sm text-gray-400 transition-colors hover:text-[#F7CF21]"
+                                >
+                                    <i aria-hidden="true" className={social.icon}></i>
+                                </a>
+                            ))}
+                        </div>
                     </div>
                 </div>
+            </div>
 
-                <div className="lower-header mx-auto flex w-full max-w-[84rem] flex-wrap items-center justify-between gap-x-3 px-4 md:px-7">
+            {/* Main sticky header */}
+            <header
+                ref={headerRef}
+                className="header sticky top-0 z-50 w-full border-b border-gray-200/80 bg-white/95 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.35)] backdrop-blur"
+            >
+                <div className="mx-auto flex h-[84px] max-w-[84rem] items-center gap-2 px-4 md:px-7">
                     <Link
                         to="/"
-                        aria-label="All Desert home"
-                        className={`logo relative top-0 flex items-center rounded-full bg-white p-1.5 ${isHomePage ? '' : 'lg:top-[18px]'}`}
+                        aria-label="All Desert Appliance home"
+                        className="logo relative top-0 flex shrink-0 items-center rounded-full bg-white p-1.5"
                     >
-                        <img src={logo} className="w-20 lg:w-[100px] h-auto object-contain" alt="All Desert Logo" />
+                        <img
+                            src={logo}
+                            alt="All Desert Logo"
+                            className="h-16 w-16 object-contain sm:h-[72px] sm:w-[72px]"
+                        />
                     </Link>
-                    <CommonButton
-                        type="button"
-                        className="lg:hidden p-2 text-2xl text-gray-800"
-                        aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-                        aria-expanded={isMenuOpen}
-                        onClick={() => setIsMenuOpen(!isMenuOpen)}
-                    >
-                        <i aria-hidden="true" className={isMenuOpen ? 'ri-close-line' : 'ri-menu-line'}></i>
-                    </CommonButton>
+
+                    {/* Desktop navigation */}
                     <nav
-                        id="header-navigation"
-                        style={{ fontFamily: 'var(--font-heading)' }}
-                        className={`${isMenuOpen ? 'block' : 'hidden'} w-full py-2 lg:block lg:w-auto lg:flex-1 lg:py-0`}
+                        aria-label="Primary navigation"
+                        className="ml-3 hidden flex-1 items-center justify-center gap-0.5 xl:flex"
                     >
-                        <ul className="flex flex-col items-stretch gap-1 lg:flex-row lg:flex-wrap lg:items-center lg:justify-end">
-                            {navigationLinks.map((link) => (
-                                <li key={link.to}>
-                                    <Link
-                                        to={link.to}
-                                        onClick={() => setIsMenuOpen(false)}
-                                        className={`block rounded-md px-2 py-2 text-[13px] font-medium tracking-normal transition-colors ${
-                                            isActive(link.to) || (link.to === '/bidding-place' && isActive('/bidding-place-details'))
-                                                ? 'text-yellow-800'
-                                                : 'text-gray-800 hover:text-yellow-700'
-                                        }`}
-                                    >
-                                        {link.label}
-                                    </Link>
-                                </li>
-                            ))}
-                            <li
-                                className="relative w-full lg:w-auto"
-                                onBlur={(event) => {
-                                    if (!event.currentTarget.contains(event.relatedTarget)) {
-                                        setIsAppliancesMenuOpen(false)
-                                    }
-                                }}
-                                onKeyDown={(event) => {
-                                    if (event.key === 'Escape') {
-                                        setIsAppliancesMenuOpen(false)
-                                    }
-                                }}
-                            >
-                                <button
-                                    type="button"
-                                    aria-expanded={isAppliancesMenuOpen}
-                                    aria-controls="appliances-menu"
-                                    onClick={() => setIsAppliancesMenuOpen(!isAppliancesMenuOpen)}
-                                    className={`flex w-full items-center justify-between gap-1 rounded-md px-2 py-2 text-[13px] font-medium tracking-normal transition-colors lg:w-auto ${
-                                        applianceLinks.some((link) => isActive(link.to))
-                                            ? 'text-yellow-800'
-                                            : 'text-gray-800 hover:text-yellow-700'
-                                    }`}
+                        {primaryLinks.map((link) => {
+                            const active = isNavActive(link.to)
+                            return (
+                                <Link
+                                    key={link.to}
+                                    to={link.to}
+                                    onClick={closeMenus}
+                                    aria-current={active ? 'page' : undefined}
+                                    className={navLinkClass(active)}
                                 >
-                                    Appliance
-                                    <i aria-hidden="true" className="ri-arrow-down-s-line text-base"></i>
-                                </button>
-                                {isAppliancesMenuOpen && (
-                                    <div
-                                        id="appliances-menu"
-                                        className="relative z-50 mt-1 w-full border border-gray-200 bg-white py-1 shadow-lg lg:absolute lg:left-0 lg:top-full lg:w-56"
-                                    >
-                                        {applianceLinks.map((link) => (
+                                    {link.label}
+                                </Link>
+                            )
+                        })}
+
+                        <div
+                            className="relative"
+                            onBlur={(event) => {
+                                if (!event.currentTarget.contains(event.relatedTarget)) {
+                                    setIsAppliancesMenuOpen(false)
+                                }
+                            }}
+                        >
+                            <button
+                                type="button"
+                                aria-expanded={isAppliancesMenuOpen}
+                                aria-controls="appliances-menu"
+                                onClick={() => {
+                                    setIsAppliancesMenuOpen((open) => !open)
+                                    setIsProfileMenuOpen(false)
+                                }}
+                                className={navLinkClass(isApplianceActive)}
+                            >
+                                Appliance
+                                <i
+                                    aria-hidden="true"
+                                    className={`ri-arrow-down-s-line text-sm transition-transform ${
+                                        isAppliancesMenuOpen ? 'rotate-180' : ''
+                                    }`}
+                                ></i>
+                            </button>
+
+                            {isAppliancesMenuOpen && (
+                                <div
+                                    id="appliances-menu"
+                                    className="absolute left-1/2 top-full z-50 mt-2 w-72 -translate-x-1/2 rounded-2xl border border-gray-200 bg-white p-1.5 shadow-2xl shadow-gray-900/10"
+                                >
+                                    <p className="px-3 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">
+                                        Appliance Services
+                                    </p>
+                                    {applianceLinks.map((link) => {
+                                        const active = isNavActive(link.to)
+                                        return (
                                             <Link
                                                 key={link.to}
                                                 to={link.to}
-                                                onClick={() => {
-                                                    setIsAppliancesMenuOpen(false)
-                                                    setIsMenuOpen(false)
-                                                }}
-                                                className={`block px-4 py-2.5 text-sm transition-colors ${
-                                                    isActive(link.to)
-                                                        ? 'text-yellow-800'
-                                                        : 'text-gray-700 hover:text-yellow-700'
+                                                onClick={closeMenus}
+                                                className={`block rounded-xl px-3 py-2.5 transition-colors ${
+                                                    active ? 'text-[#8a7617]' : 'hover:text-gray-950'
                                                 }`}
                                             >
-                                                {link.label}
-                                            </Link>
-                                        ))}
-                                    </div>
-                                )}
-                            </li>
-                            <li
-                                className="relative w-full lg:w-auto"
-                                onBlur={(event) => {
-                                    if (!event.currentTarget.contains(event.relatedTarget)) {
-                                        setIsProfileMenuOpen(false)
-                                    }
-                                }}
-                                onKeyDown={(event) => {
-                                    if (event.key === 'Escape') {
-                                        setIsProfileMenuOpen(false)
-                                    }
-                                }}
-                            >
-                                <div className="flex items-center gap-2">
-                                    <button
-                                        type="button"
-                                        aria-label={isSearchOpen ? 'Close search' : 'Open search'}
-                                        aria-expanded={isSearchOpen}
-                                        onClick={() => setIsSearchOpen(!isSearchOpen)}
-                                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-800 transition-colors hover:text-yellow-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-500"
-                                    >
-                                        <i aria-hidden="true" className={`fa-solid ${isSearchOpen ? 'fa-xmark' : 'fa-magnifying-glass'}`}></i>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        aria-expanded={isProfileMenuOpen}
-                                        aria-controls="profile-menu"
-                                        onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                                        className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-2 text-[13px] font-medium tracking-normal text-gray-800 transition-colors hover:text-yellow-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-500"
-                                    >
-                                        <i aria-hidden="true" className="fa-solid fa-user text-sm"></i>
-                                        {isLoggedIn ? (
-                                            <span className="flex max-w-[8rem] items-center gap-1.5">
-                                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F7CF21] text-[10px] font-bold text-gray-950">
-                                                    {user.initials}
+                                                <span className="block text-sm font-semibold">
+                                                    {link.label}
                                                 </span>
-                                                <span className="truncate">{user.firstName}</span>
-                                            </span>
-                                        ) : (
-                                            'Profile'
-                                        )}
-                                        <i aria-hidden="true" className="ri-arrow-down-s-line text-base"></i>
-                                    </button>
+                                                <span className="mt-0.5 block text-[11px] text-gray-500">
+                                                    {link.description}
+                                                </span>
+                                            </Link>
+                                        )
+                                    })}
                                 </div>
+                            )}
+                        </div>
+
+                        {secondaryLinks.map((link) => {
+                            const active = isNavActive(link.to)
+                            return (
+                                <Link
+                                    key={link.to}
+                                    to={link.to}
+                                    onClick={closeMenus}
+                                    aria-current={active ? 'page' : undefined}
+                                    className={navLinkClass(active)}
+                                >
+                                    {link.label}
+                                </Link>
+                            )
+                        })}
+                    </nav>
+
+                    {/* Right actions */}
+                    <div className="ml-auto flex items-center gap-1.5 sm:gap-2 xl:ml-0">
+                        <button
+                            type="button"
+                            aria-label={isSearchOpen ? 'Close search' : 'Open search'}
+                            aria-expanded={isSearchOpen}
+                            aria-controls="header-search-panel"
+                            onClick={() => {
+                                setIsSearchOpen((open) => !open)
+                                setIsProfileMenuOpen(false)
+                                setIsAppliancesMenuOpen(false)
+                            }}
+                            className={isSearchOpen ? activeIconButtonClass : iconButtonClass}
+                        >
+                            <i
+                                aria-hidden="true"
+                                className={isSearchOpen ? 'ri-close-line' : 'ri-search-line'}
+                            ></i>
+                        </button>
+
+                        <Link
+                            to="/cart"
+                            aria-label={`Shopping cart, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
+                            className={`relative ${iconButtonClass}`}
+                        >
+                            <i aria-hidden="true" className="ri-shopping-bag-3-line"></i>
+                            {itemCount > 0 && (
+                                <span className="absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#F7CF21] px-1 text-[10px] font-bold text-gray-950 shadow-sm ring-2 ring-white">
+                                    {itemCount > 99 ? '99+' : itemCount}
+                                </span>
+                            )}
+                        </Link>
+
+                        {isLoggedIn ? (
+                            <div className="relative">
+                                <button
+                                    type="button"
+                                    aria-expanded={isProfileMenuOpen}
+                                    aria-controls="profile-menu"
+                                    aria-label="Open account menu"
+                                    onClick={() => {
+                                        setIsProfileMenuOpen((open) => !open)
+                                        setIsAppliancesMenuOpen(false)
+                                    }}
+                                    className={`flex h-10 shrink-0 items-center gap-2 rounded-full border bg-white p-1 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7CF21] ${
+                                        isProfileMenuOpen
+                                            ? 'border-[#F7CF21] bg-[#FFFDF5]'
+                                            : 'border-gray-200 hover:border-[#F7CF21]'
+                                    }`}
+                                >
+                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F7CF21] text-[11px] font-bold text-gray-950">
+                                        {user.initials}
+                                    </span>
+                                    <span className="hidden max-w-[6.5rem] truncate pr-1 text-xs font-semibold text-gray-800 xl:block">
+                                        {user.firstName}
+                                    </span>
+                                    <i
+                                        aria-hidden="true"
+                                        className={`hidden pr-1 text-base text-gray-400 transition-transform sm:block ${
+                                            isProfileMenuOpen ? 'rotate-180' : ''
+                                        } ri-arrow-down-s-line`}
+                                    ></i>
+                                </button>
+
                                 {isProfileMenuOpen && (
                                     <div
                                         id="profile-menu"
-                                        className="absolute left-0 top-full z-50 mt-2 w-64 overflow-hidden border border-gray-300 bg-white shadow-lg lg:left-auto lg:right-0"
+                                        role="menu"
+                                        className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-gray-200 bg-white py-1.5 shadow-2xl shadow-gray-900/10"
                                     >
-                                        {isLoggedIn ? (
-                                            <div className="flex items-center gap-3 border-b border-gray-200 px-4 py-3">
-                                                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F7CF21] text-xs font-bold text-gray-950">
-                                                    {user.initials}
+                                        <div className="flex items-center gap-3 border-b border-gray-100 px-4 py-3">
+                                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F7CF21] text-xs font-bold text-gray-950">
+                                                {user.initials}
+                                            </span>
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-semibold text-gray-950">
+                                                    {user.name}
+                                                </p>
+                                                <p className="truncate text-xs text-gray-500">
+                                                    {user.email || roleLabel}
+                                                </p>
+                                                <span className="mt-1 inline-flex rounded-full bg-[#FBEBA0]/70 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#7a6a2e]">
+                                                    {roleLabel}
                                                 </span>
-                                                <div className="min-w-0">
-                                                    <p className="truncate text-sm font-semibold text-gray-950">
-                                                        {user.name}
-                                                    </p>
-                                                    <p className="truncate text-xs text-gray-500">
-                                                        {user.email || roleLabel}
-                                                    </p>
-                                                    <span className="mt-1 inline-flex rounded-full bg-[#FBEBA0]/70 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#7a6a2e]">
-                                                        {roleLabel}
-                                                    </span>
-                                                </div>
                                             </div>
-                                        ) : (
-                                            <div className="grid grid-cols-2 gap-2 border-b border-gray-200 px-3 py-3">
-                                                <Link
-                                                    to="/login"
-                                                    onClick={() => { setIsProfileMenuOpen(false); setIsMenuOpen(false) }}
-                                                    className="px-3 py-2 text-center text-sm font-semibold text-gray-800 transition-colors hover:text-yellow-700"
-                                                >
-                                                    Login
-                                                </Link>
-                                                <Link
-                                                    to="/register"
-                                                    onClick={() => { setIsProfileMenuOpen(false); setIsMenuOpen(false) }}
-                                                    className="px-3 py-2 text-center text-sm font-semibold text-yellow-800 transition-colors hover:text-yellow-600"
-                                                >
-                                                    Register
-                                                </Link>
-                                            </div>
-                                        )}
+                                        </div>
+
                                         {profileMenuItems.map((item) => (
                                             <Link
                                                 key={item.label}
                                                 to={item.to}
-                                                onClick={() => {
-                                                    setIsProfileMenuOpen(false)
-                                                    setIsMenuOpen(false)
-                                                }}
-                                                className="flex items-center gap-3 border-t border-gray-200 px-3 py-2.5 text-sm text-gray-900 transition-colors first:border-t-0 hover:text-yellow-700"
+                                                role="menuitem"
+                                                onClick={closeMenus}
+                                                className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 transition-colors hover:bg-[#FFF9DE] hover:text-gray-950"
                                             >
-                                                <i aria-hidden="true" className={`${item.icon} text-base`}></i>
+                                                <i
+                                                    aria-hidden="true"
+                                                    className={`${item.icon} text-base text-gray-400`}
+                                                ></i>
                                                 {item.label}
                                             </Link>
                                         ))}
-                                        {isLoggedIn && (
-                                            <Link
-                                                to="/login"
-                                                onClick={handleLogout}
-                                                className="flex items-center gap-3 border-t border-gray-200 px-3 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
-                                            >
-                                                <i aria-hidden="true" className="ri-logout-box-r-line text-base"></i>
-                                                Logout
-                                            </Link>
-                                        )}
+
+                                        <Link
+                                            to="/login"
+                                            role="menuitem"
+                                            onClick={handleLogout}
+                                            className="mt-1 flex items-center gap-3 border-t border-gray-100 px-4 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+                                        >
+                                            <i aria-hidden="true" className="ri-logout-box-r-line text-base"></i>
+                                            Logout
+                                        </Link>
                                     </div>
                                 )}
-                            </li>
-                        </ul>
-                    </nav>
+                            </div>
+                        ) : (
+                            <div className="hidden items-center gap-2 sm:flex">
+                                <Link
+                                    to="/login"
+                                    className="inline-flex h-10 items-center justify-center rounded-full px-3.5 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-950"
+                                >
+                                    Login
+                                </Link>
+                                <Link
+                                    to="/register"
+                                    className="inline-flex h-10 items-center justify-center rounded-full bg-[#F7CF21] px-4 text-xs font-bold text-gray-950 shadow-sm shadow-yellow-200 transition-colors hover:bg-yellow-400"
+                                >
+                                    Register
+                                </Link>
+                            </div>
+                        )}
+
+                        <button
+                            type="button"
+                            aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                            aria-expanded={isMenuOpen}
+                            aria-controls="mobile-navigation"
+                            onClick={() => {
+                                setIsMenuOpen((open) => !open)
+                                setIsProfileMenuOpen(false)
+                                setIsAppliancesMenuOpen(false)
+                            }}
+                            className={`${
+                                isMenuOpen ? activeIconButtonClass : iconButtonClass
+                            } text-xl xl:hidden`}
+                        >
+                            <i
+                                aria-hidden="true"
+                                className={isMenuOpen ? 'ri-close-line' : 'ri-menu-2-line'}
+                            ></i>
+                        </button>
+                    </div>
                 </div>
+
+                {/* Search panel */}
                 {isSearchOpen && (
-                    <div className="w-full border-t border-gray-200 bg-white px-4 py-5 shadow-inner sm:px-6 lg:px-10">
-                        <div className="mx-auto max-w-5xl">
-                            <label htmlFor="header-search" className="mb-2 block text-sm font-semibold text-gray-700">
-                                Search our website
-                            </label>
-                            <div className="relative">
-                                <i aria-hidden="true" className="fa-solid fa-magnifying-glass absolute left-5 top-1/2 -translate-y-1/2 text-lg text-gray-400"></i>
-                                <input
-                                    ref={searchInputRef}
-                                    id="header-search"
-                                    type="search"
-                                    placeholder="Search appliances, parts, inventory..."
-                                    value={searchValue}
-                                    onChange={(event) => setSearchValue(event.target.value)}
-                                    className="h-14 w-full rounded-xl border border-gray-300 bg-gray-50 pl-12 pr-5 text-base outline-none transition focus:border-yellow-500 focus:bg-white focus:ring-4 focus:ring-yellow-100 sm:text-lg"
-                                />
+                    <div id="header-search-panel" className="border-t border-gray-100 bg-gray-50/90">
+                        <div className="mx-auto max-w-[84rem] px-4 py-4 md:px-7">
+                            <form
+                                role="search"
+                                onSubmit={handleSearchSubmit}
+                                className="mx-auto flex max-w-4xl items-center gap-2"
+                            >
+                                <label htmlFor="header-search" className="sr-only">
+                                    Search our website
+                                </label>
+                                <div className="relative min-w-0 flex-1">
+                                    <i
+                                        aria-hidden="true"
+                                        className="ri-search-line absolute left-4 top-1/2 -translate-y-1/2 text-lg text-gray-400"
+                                    ></i>
+                                    <input
+                                        ref={searchInputRef}
+                                        id="header-search"
+                                        type="search"
+                                        placeholder="Search appliances, parts, inventory..."
+                                        value={searchValue}
+                                        onChange={(event) => setSearchValue(event.target.value)}
+                                        className="h-12 w-full rounded-xl border border-gray-200 bg-white pl-11 pr-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#F7CF21] focus:ring-4 focus:ring-[#F7CF21]/20"
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#F7CF21] px-4 text-sm font-bold text-gray-950 transition-colors hover:bg-yellow-400 sm:px-5"
+                                >
+                                    <i aria-hidden="true" className="ri-search-line sm:hidden"></i>
+                                    <span className="hidden sm:inline">Search</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    aria-label="Close search"
+                                    onClick={() => setIsSearchOpen(false)}
+                                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-xl text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900"
+                                >
+                                    <i aria-hidden="true" className="ri-close-line"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                )}
+
+                {/* Mobile navigation */}
+                {isMenuOpen && (
+                    <div
+                        id="mobile-navigation"
+                        className="max-h-[calc(100vh-84px)] overflow-y-auto border-t border-gray-100 bg-white shadow-xl xl:hidden"
+                    >
+                        <div className="mx-auto max-w-[84rem] px-4 py-5 md:px-7">
+                            <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">
+                                Menu
+                            </p>
+                            <nav
+                                aria-label="Mobile navigation"
+                                className="divide-y divide-gray-100 border-y border-gray-100"
+                            >
+                                {primaryLinks.map((link) => {
+                                    const active = isNavActive(link.to)
+                                    return (
+                                        <Link
+                                            key={link.to}
+                                            to={link.to}
+                                            onClick={closeMenus}
+                                            aria-current={active ? 'page' : undefined}
+                                            className={`flex items-center px-3 py-3.5 text-[15px] transition-colors ${
+                                                active
+                                                    ? 'font-semibold text-[#8a7617]'
+                                                    : 'font-medium text-gray-700 hover:text-gray-950'
+                                            }`}
+                                        >
+                                            {link.label}
+                                        </Link>
+                                    )
+                                })}
+                            </nav>
+
+                            <div className="mt-5">
+                                <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">
+                                    Appliance Services
+                                </p>
+                                <div className="divide-y divide-gray-100 border-y border-gray-100">
+                                    {applianceLinks.map((link) => {
+                                        const active = isNavActive(link.to)
+                                        return (
+                                            <Link
+                                                key={link.to}
+                                                to={link.to}
+                                                onClick={closeMenus}
+                                                className={`block px-3 py-3 transition-colors ${
+                                                    active
+                                                        ? 'text-[#8a7617]'
+                                                        : 'text-gray-700 hover:text-gray-950'
+                                                }`}
+                                            >
+                                                <span className="block text-[15px] font-semibold">
+                                                    {link.label}
+                                                </span>
+                                                <span className="mt-0.5 block text-xs text-gray-500">
+                                                    {link.description}
+                                                </span>
+                                            </Link>
+                                        )
+                                    })}
+                                </div>
+                            </div>
+
+                            <div className="mt-5">
+                                <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">
+                                    More
+                                </p>
+                                <div className="divide-y divide-gray-100 border-y border-gray-100">
+                                    {secondaryLinks.map((link) => {
+                                        const active = isNavActive(link.to)
+                                        return (
+                                            <Link
+                                                key={link.to}
+                                                to={link.to}
+                                                onClick={closeMenus}
+                                                aria-current={active ? 'page' : undefined}
+                                                className={`flex items-center px-3 py-3.5 text-[15px] transition-colors ${
+                                                    active
+                                                        ? 'font-semibold text-[#8a7617]'
+                                                        : 'font-medium text-gray-700 hover:text-gray-950'
+                                                }`}
+                                            >
+                                                {link.label}
+                                            </Link>
+                                        )
+                                    })}
+                                </div>
+                            </div>
+
+                            <div className="mt-5">
+                                {isLoggedIn ? (
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <Link
+                                            to={dashboardLink}
+                                            onClick={closeMenus}
+                                            className="inline-flex h-11 items-center justify-center rounded-xl bg-[#F7CF21] text-sm font-bold text-gray-950 transition-colors hover:bg-yellow-400"
+                                        >
+                                            Dashboard
+                                        </Link>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                handleLogout()
+                                                navigate('/login')
+                                            }}
+                                            className="inline-flex h-11 items-center justify-center rounded-xl border border-red-200 bg-white text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
+                                        >
+                                            Logout
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <Link
+                                            to="/login"
+                                            onClick={closeMenus}
+                                            className="inline-flex h-11 items-center justify-center rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-50"
+                                        >
+                                            Login
+                                        </Link>
+                                        <Link
+                                            to="/register"
+                                            onClick={closeMenus}
+                                            className="inline-flex h-11 items-center justify-center rounded-xl bg-[#F7CF21] text-sm font-bold text-gray-950 transition-colors hover:bg-yellow-400"
+                                        >
+                                            Register
+                                        </Link>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>

@@ -15,6 +15,9 @@ import AppliancePart from '../pages/appliance-part'
 import UsedAppliance from '../pages/used-appliance'
 import CurrentInventory from '../pages/current-inventory'
 import ApplianceFinance from '../pages/appliance-finance'
+import ProductDetails from '../pages/product-details'
+import Cart from '../pages/cart'
+import Checkout from '../pages/checkout'
 import BiddingPlace from '../pages/bidding-place'
 import BiddingPlaceDetails from '../pages/bidding-place-details'
 import Orders from '../pages/orders'
@@ -43,7 +46,11 @@ import AdminBookings from '../dashboards/admin/bookings'
 import AdminNotifications from '../dashboards/admin/notifications'
 import AdminSettings from '../dashboards/admin/settings'
 import AdminRevenue from '../dashboards/admin/revenue'
+import AdminMessages from '../dashboards/admin/messages'
+import AdminReviews from '../dashboards/admin/reviews'
+import AdminBidding from '../dashboards/admin/bidding'
 import AdminRoute from '../auth/admin-route'
+import UserRoute from '../auth/user-route'
 import TechnicianRoute from '../auth/technician-route'
 import TechnicianBookings from '../dashboards/technician/bookings'
 import TechnicianProfile from '../dashboards/technician/profile'
@@ -66,6 +73,9 @@ const Routes = () => {
                 <Route element={<SiteLayout />}>
                     <Route path='/' element={<Home />} />
                     <Route path='/market-place' element={<MarketPlace />} />
+                    <Route path='/product/:id' element={<ProductDetails />} />
+                    <Route path='/cart' element={<Cart />} />
+                    <Route path='/checkout' element={<Checkout />} />
                     <Route path='/contact-us' element={<ContactUs />} />
                     <Route path='/appliance-repairs' element={<ApplianceRepair />} />
                     <Route path='/appliance-parts' element={<AppliancePart />} />
@@ -101,16 +111,21 @@ const Routes = () => {
                     <Route path='/admin/orders' element={<AdminOrders />} />
                     <Route path='/admin/bookings' element={<AdminBookings />} />
                     <Route path='/admin/revenue' element={<AdminRevenue />} />
+                    <Route path='/admin/messages' element={<AdminMessages />} />
+                    <Route path='/admin/reviews' element={<AdminReviews />} />
+                    <Route path='/admin/bidding' element={<AdminBidding />} />
                     <Route path='/admin/notifications' element={<AdminNotifications />} />
                     <Route path='/admin/settings' element={<AdminSettings />} />
                 </Route>
 
-                {/* Customer Dashboard Routes */}
-                <Route path='/user/dashboard' element={<UserDashboard />} />
-                <Route path='/user/bookings' element={<UserBookings />} />
-                <Route path='/user/book-appliance' element={<UserBookAppliance />} />
-                <Route path='/user/profile' element={<UserProfile />} />
-                <Route path='/user/notifications' element={<UserNotifications />} />
+                {/* Customer Dashboard Routes (customer account required) */}
+                <Route element={<UserRoute />}>
+                    <Route path='/user/dashboard' element={<UserDashboard />} />
+                    <Route path='/user/bookings' element={<UserBookings />} />
+                    <Route path='/user/book-appliance' element={<UserBookAppliance />} />
+                    <Route path='/user/profile' element={<UserProfile />} />
+                    <Route path='/user/notifications' element={<UserNotifications />} />
+                </Route>
 
                 {/* Technician Dashboard Routes (technician account required) */}
                 <Route element={<TechnicianRoute />}>

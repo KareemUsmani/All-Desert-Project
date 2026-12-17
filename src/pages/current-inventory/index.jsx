@@ -1,69 +1,168 @@
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ContactSection from '../../components/contact-section'
 import MarketplaceBanner from '../../components/marketplace-banner'
 import ProductCard from '../../components/product-card'
-import chicRetroRefrigerator from '../../assets/chic-retro-refrigerator.jpg'
-import lgSideBySideRefrigerator from '../../assets/lg-27-cu-ft-side-by-side-refrigerator.jpg'
-import savedRefrigerator from '../../assets/saved-refrigerator.jpg'
-import { productCatalog } from '../../data/products'
+import axiosInstance from '../../utils/axiosInstance'
 
-const productImagesById = Object.fromEntries(
-  productCatalog.map(({ id, image }) => [id, image]),
-)
+// API baseURL is like http://localhost:3000/api — image `/uploads/...` paths
+// belong to the backend origin, while full URLs are used as they are.
+const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/i, '')
 
-const createProduct = (id, image, imageAlt, name = 'Product Name Here') => ({
-  id,
-  name,
-  image,
-  imageAlt,
-  description: 'Lorem ipsum dummy...',
-  price: 863,
-  compareAtPrice: 963,
-})
+const resolveImageUrl = (image) => {
+  const value = (image || '').trim()
+  if (!value) return ''
+  if (/^(https?:|data:|blob:)/i.test(value)) return value
+  if (value.startsWith('/uploads/') || value.startsWith('uploads/')) {
+    return `${API_ORIGIN}/${value.replace(/^\/+/, '')}`
+  }
+  if (value.startsWith('/')) return value
+  return `${API_ORIGIN}/uploads/${value.replace(/^\/+/, '')}`
+}
 
-const inventorySections = [
-  {
-    title: 'Refrigerators',
-    products: [
-      createProduct('refrigerator-1', chicRetroRefrigerator, 'Chic retro refrigerator', 'Chic Retro Refrigerator'),
-      createProduct('refrigerator-2', lgSideBySideRefrigerator, 'LG side-by-side refrigerator', 'LG 27 cu. ft. Side-by-Side Refrigerator'),
-      createProduct('refrigerator-3', savedRefrigerator, 'Refrigerator', 'Refrigerator'),
-      createProduct('refrigerator-4', productImagesById['american-fridge-wine-cooler'], 'American-style fridge freezer with wine cooler', 'American Style Fridge Freezer with Wine Cooler'),
-      createProduct('refrigerator-5', chicRetroRefrigerator, 'Chic retro refrigerator', 'Refrigerator with Open Shelves'),
-      createProduct('refrigerator-6', lgSideBySideRefrigerator, 'LG side-by-side refrigerator', 'Side-by-Side Refrigerator'),
-      createProduct('refrigerator-7', savedRefrigerator, 'Refrigerator', 'Side-by-Side Refrigerator'),
-      createProduct('refrigerator-8', productImagesById['american-fridge-wine-cooler'], 'American-style fridge freezer with wine cooler', 'Refrigerator'),
-    ],
-  },
-  {
-    title: 'Washers',
-    products: [
-      createProduct('washer-1', productImagesById['lg-8kg-front-load-washer'], 'LG 8kg front-load washer', 'LG 8kg Front-Load Washer with Steam Plus'),
-      createProduct('washer-2', productImagesById['lg-signature-smart-washer'], 'LG Signature smart front-load washer', 'LG Signature 5.8 cu. ft. Smart Front-Load Washer'),
-      createProduct('washer-3', productImagesById['off-grid-portable-washer'], 'Off-grid portable washing machine', 'Off-Grid Portable Washing Machine'),
-      createProduct('washer-4', productImagesById['panasonic-top-load-washer'], 'Panasonic top-load washer', 'Panasonic Top-Load Washer'),
-      createProduct('washer-5', productImagesById['samsung-front-load-washer'], 'Samsung front-load washer', 'Samsung Front-Load Washer'),
-      createProduct('washer-6', productImagesById['samsung-black-washer-dryer-set'], 'Samsung black stacked washer and dryer set', 'Samsung Stacked Washer & Dryer Set - Black'),
-      createProduct('washer-7', productImagesById['samsung-white-washer-dryer-set'], 'Samsung white stacked washer and dryer set', 'Samsung Stacked Washer & Dryer Set - White'),
-      createProduct('washer-8', productImagesById['lg-8kg-front-load-washer'], 'LG 8kg front-load washer', 'LG 8kg Front-Load Washer with Steam Plus'),
-    ],
-  },
-  {
-    title: 'Dryers',
-    products: [
-      createProduct('dryer-1', productImagesById['compact-tumble-dryer'], 'Compact tumble dryer', 'Compact Tumble Dryer'),
-      createProduct('dryer-2', productImagesById['koolmore-ventless-dryer'], 'KoolMore ventless electric dryer', 'KoolMore Ventless Electric Dryer'),
-      createProduct('dryer-3', productImagesById['portable-clothes-dryer'], 'Portable clothes dryer', '1.5 cu. ft. Portable Clothes Dryer (120V)'),
-      createProduct('dryer-4', productImagesById['samsung-black-washer-dryer-set'], 'Samsung black stacked washer and dryer set', 'Samsung Stacked Washer & Dryer Set - Black'),
-      createProduct('dryer-5', productImagesById['samsung-white-washer-dryer-set'], 'Samsung white stacked washer and dryer set', 'Samsung Stacked Washer & Dryer Set - White'),
-      createProduct('dryer-6', productImagesById['compact-tumble-dryer'], 'Compact tumble dryer', 'Compact Tumble Dryer'),
-      createProduct('dryer-7', productImagesById['koolmore-ventless-dryer'], 'KoolMore ventless electric dryer', 'KoolMore Ventless Electric Dryer'),
-      createProduct('dryer-8', productImagesById['portable-clothes-dryer'], 'Portable clothes dryer', '1.5 cu. ft. Portable Clothes Dryer (120V)'),
-    ],
-  },
-]
+const getCategoryId = (category) => {
+  if (!category) return ''
+  return typeof category === 'string' ? category : String(category._id || '')
+}
+
+const truncateText = (text, limit = 90) => {
+  const value = String(text || '').trim()
+  if (value.length <= limit) return value
+  return `${value.slice(0, limit).trimEnd()}…`
+}
 
 function CurrentInventory() {
+  const [search, setSearch] = useState('')
+  const [selectedCategories, setSelectedCategories] = useState([])
+  const [products, setProducts] = useState([])
+  const [categories, setCategories] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
+
+  useEffect(() => {
+    let active = true
+
+    async function loadInventory() {
+      setLoading(true)
+      setError('')
+
+      try {
+        const [productResponse, categoryResponse] = await Promise.all([
+          axiosInstance.get('/products'),
+          axiosInstance.get('/categories').catch(() => null),
+        ])
+
+        if (!active) return
+
+        if (productResponse.data?.success === false) {
+          throw new Error(productResponse.data?.message || 'Unable to load inventory.')
+        }
+
+        const activeProducts = (productResponse.data?.products || []).filter(
+          (product) => product.isActive !== false
+        )
+        setProducts(activeProducts)
+
+        const apiCategories =
+          categoryResponse?.data?.success === false
+            ? []
+            : categoryResponse?.data?.categories || []
+
+        if (apiCategories.length > 0) {
+          setCategories(
+            apiCategories.filter((category) => category.isActive !== false)
+          )
+        } else {
+          const derived = new Map()
+          activeProducts.forEach((product) => {
+            if (product.category?._id) {
+              derived.set(String(product.category._id), product.category.name)
+            }
+          })
+          setCategories(Array.from(derived, ([_id, name]) => ({ _id, name })))
+        }
+      } catch (err) {
+        if (!active) return
+        console.error('Current inventory API error:', err)
+        setError(
+          err.response?.data?.message ||
+            err.message ||
+            'Unable to load inventory. Please try again.'
+        )
+        setProducts([])
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    loadInventory()
+
+    return () => {
+      active = false
+    }
+  }, [reloadKey])
+
+  // Drop selected filters that no longer exist after a refresh.
+  useEffect(() => {
+    setSelectedCategories((current) => {
+      const validIds = new Set(categories.map((category) => String(category._id)))
+      const next = current.filter((id) => validIds.has(id))
+      return next.length === current.length ? current : next
+    })
+  }, [categories])
+
+  const filteredProducts = useMemo(() => {
+    const term = search.trim().toLowerCase()
+
+    return products.filter((product) => {
+      const categoryName = String(product.category?.name || '').toLowerCase()
+      const matchesSearch =
+        !term ||
+        String(product.name || '').toLowerCase().includes(term) ||
+        String(product.description || '').toLowerCase().includes(term) ||
+        categoryName.includes(term)
+      const matchesCategory =
+        selectedCategories.length === 0 ||
+        selectedCategories.includes(getCategoryId(product.category))
+
+      return matchesSearch && matchesCategory
+    })
+  }, [products, search, selectedCategories])
+
+  const inventorySections = useMemo(() => {
+    const groups = new Map()
+
+    filteredProducts.forEach((product) => {
+      const key = getCategoryId(product.category) || 'uncategorized'
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key,
+          title: product.category?.name || 'Other',
+          products: [],
+        })
+      }
+      groups.get(key).products.push(product)
+    })
+
+    const categoryOrder = categories.map((category) => String(category._id))
+
+    return Array.from(groups.values()).sort((a, b) => {
+      const aIndex = categoryOrder.indexOf(a.key)
+      const bIndex = categoryOrder.indexOf(b.key)
+      return (aIndex === -1 ? Number.MAX_SAFE_INTEGER : aIndex) -
+        (bIndex === -1 ? Number.MAX_SAFE_INTEGER : bIndex)
+    })
+  }, [filteredProducts, categories])
+
+  const toggleCategory = (categoryId, checked) => {
+    setSelectedCategories((current) => (
+      checked
+        ? [...current, categoryId]
+        : current.filter((selected) => selected !== categoryId)
+    ))
+  }
+
   return (
     <main>
       <MarketplaceBanner />
@@ -106,24 +205,145 @@ function CurrentInventory() {
             </p>
           </header>
 
+          <form
+            className="mb-4 flex overflow-hidden rounded-md border border-gray-400"
+            onSubmit={(event) => event.preventDefault()}
+            role="search"
+          >
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search inventory..."
+              aria-label="Search inventory products"
+              className="min-w-0 flex-1 px-3 py-2 text-sm text-gray-900 outline-none placeholder:text-gray-400"
+            />
+            <button
+              type="submit"
+              aria-label="Search inventory"
+              className="flex w-10 shrink-0 items-center justify-center bg-[#F7CF21] text-base text-gray-900 transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-black"
+            >
+              <i aria-hidden="true" className="ri-search-line"></i>
+            </button>
+          </form>
+
+          <div className="mb-8 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wide text-gray-600">
+              Filter by category:
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedCategories([])}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                selectedCategories.length === 0
+                  ? 'border-[#F7CF21] bg-[#F7CF21] text-gray-950'
+                  : 'border-gray-300 bg-white text-gray-700 hover:border-[#F7CF21]'
+              }`}
+            >
+              All
+            </button>
+            {loading
+              ? Array.from({ length: 4 }).map((_, index) => (
+                  <span
+                    key={`category-skeleton-${index}`}
+                    className="h-6 w-20 animate-pulse rounded-full bg-gray-100"
+                  />
+                ))
+              : categories.map((category) => {
+                  const categoryId = String(category._id)
+                  const checked = selectedCategories.includes(categoryId)
+                  return (
+                    <label
+                      key={categoryId}
+                      className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition ${
+                        checked
+                          ? 'border-[#F7CF21] bg-[#F7CF21] text-gray-950'
+                          : 'border-gray-300 bg-white text-gray-700 hover:border-[#F7CF21]'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(event) =>
+                          toggleCategory(categoryId, event.target.checked)
+                        }
+                        className="sr-only"
+                      />
+                      {category.name}
+                    </label>
+                  )
+                })}
+          </div>
+
           <div className="space-y-10">
-            {inventorySections.map((section) => (
-              <section key={section.title}>
-                <h2 className="mb-5 text-2xl font-bold text-gray-950 sm:text-3xl">
-                  {section.title}
-                </h2>
+            {loading ? (
+              <div>
+                <div className="mb-5 h-7 w-48 animate-pulse rounded bg-gray-100" />
                 <div className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-4 sm:gap-4">
-                  {section.products.map((product) => (
-                    <ProductCard
-                      key={product.id}
-                      {...product}
-                      badge="Inventory"
-                      buttonText="Shop Now"
-                    />
+                  {Array.from({ length: 8 }).map((_, index) => (
+                    <div
+                      key={`inventory-skeleton-${index}`}
+                      className="rounded-[22px] border border-gray-100 bg-white p-2.5 shadow-sm"
+                    >
+                      <div className="aspect-square w-full animate-pulse rounded-[16px] bg-gray-100" />
+                      <div className="space-y-2 px-1.5 pb-1.5 pt-3">
+                        <div className="h-3 w-4/5 animate-pulse rounded bg-gray-100" />
+                        <div className="h-3 w-3/5 animate-pulse rounded bg-gray-100" />
+                        <div className="h-7 w-full animate-pulse rounded-full bg-gray-100" />
+                      </div>
+                    </div>
                   ))}
                 </div>
-              </section>
-            ))}
+              </div>
+            ) : error ? (
+              <div className="rounded-md border border-red-200 bg-red-50 px-4 py-10 text-center">
+                <i
+                  className="ri-error-warning-line text-3xl text-red-300"
+                  aria-hidden="true"
+                />
+                <p className="mt-2 text-sm font-medium text-gray-700">{error}</p>
+                <button
+                  type="button"
+                  onClick={() => setReloadKey((key) => key + 1)}
+                  className="mt-4 inline-flex items-center gap-2 rounded bg-[#F7CF21] px-4 py-2 text-sm font-semibold text-gray-900 transition-colors hover:bg-yellow-400"
+                >
+                  <i className="ri-refresh-line" aria-hidden="true" />
+                  Try Again
+                </button>
+              </div>
+            ) : inventorySections.length > 0 ? (
+              inventorySections.map((section) => (
+                <section key={section.key}>
+                  <h2 className="mb-5 text-2xl font-bold text-gray-950 sm:text-3xl">
+                    {section.title}
+                  </h2>
+                  <div className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-4 sm:gap-4">
+                    {section.products.map((product) => (
+                      <ProductCard
+                        key={product._id}
+                        id={product._id}
+                        name={product.name}
+                        image={resolveImageUrl(product.image)}
+                        imageAlt={product.name}
+                        description={truncateText(product.description)}
+                        price={Number(product.price) || 0}
+                        compareAtPrice={product.compareAtPrice}
+                        stock={product.stock}
+                        badge="Inventory"
+                        buttonText="Shop Now"
+                        detailTo={`/product/${product._id}`}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))
+            ) : (
+              <p className="py-10 text-center text-sm text-gray-500">
+                {products.length === 0
+                  ? 'No inventory products are available yet. Please check back soon.'
+                  : 'No products match your search or selected categories.'}
+              </p>
+            )}
           </div>
         </div>
       </section>

@@ -3,6 +3,7 @@ import './style.css'
 import { useFormik } from 'formik'
 import * as Yup from 'yup'
 import CommonButton from '../button'
+import axiosInstance from '../../utils/axiosInstance'
 
 const validationSchema = Yup.object({
   name: Yup.string()
@@ -31,9 +32,34 @@ function ContactSection({ contentWidthClass = 'max-w-7xl' }) {
       message: '',
     },
     validationSchema,
-    onSubmit: (values, { resetForm }) => {
-      console.log('Contact form submitted:', values)
-      resetForm()
+    onSubmit: async (values, { resetForm, setStatus, setSubmitting }) => {
+      setStatus(null)
+
+      try {
+        await axiosInstance.post('/inquiries', {
+          name: values.name.trim(),
+          email: values.email.trim(),
+          message: values.message.trim(),
+          subject: 'Contact form message',
+          type: 'contact',
+        })
+
+        resetForm()
+        setStatus({
+          type: 'success',
+          message: 'Thanks! Your message has been sent. We will get back to you soon.',
+        })
+      } catch (error) {
+        console.error('Contact form error:', error)
+        setStatus({
+          type: 'error',
+          message:
+            error.response?.data?.message ||
+            'Unable to send your message. Please try again.',
+        })
+      } finally {
+        setSubmitting(false)
+      }
     },
   })
 
@@ -97,9 +123,29 @@ function ContactSection({ contentWidthClass = 'max-w-7xl' }) {
           <CommonButton
             type="submit"
             disabled={formik.isSubmitting}
-            className="mt-3 w-full rounded bg-[#F7CF21] px-4 py-3 text-sm font-semibold text-black transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-600"
-            text="Submit"
+            className="mt-3 w-full rounded bg-[#F7CF21] px-4 py-3 text-sm font-semibold text-black transition-colors hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-600 disabled:cursor-not-allowed disabled:opacity-70"
+            text={formik.isSubmitting ? 'Sending...' : 'Submit'}
           />
+
+          {formik.status?.message && (
+            <p
+              className={`mt-2 flex items-start gap-2 rounded-lg px-3 py-2 text-sm ${
+                formik.status.type === 'success'
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'bg-red-50 text-red-600'
+              }`}
+            >
+              <i
+                className={
+                  formik.status.type === 'success'
+                    ? 'ri-checkbox-circle-line'
+                    : 'ri-error-warning-line'
+                }
+                aria-hidden="true"
+              />
+              {formik.status.message}
+            </p>
+          )}
         </form>
 
         <div className="w-full">

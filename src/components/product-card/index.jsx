@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useCart } from '../../context/CartContext'
 
 function ProductCard({
   id,
@@ -15,8 +17,40 @@ function ProductCard({
   imageAlt,
   buttonText = 'Submit A Bid',
   detailTo,
+  stock,
 }) {
+  const { addItem } = useCart()
+  const [added, setAdded] = useState(false)
+  const numericStock = Number(stock)
+  const hasStockLimit = Number.isFinite(numericStock)
+  const available = !hasStockLimit || numericStock > 0
+
+  function handleAddToCart() {
+    if (!id || !available) return
+
+    const result = addItem(
+      {
+        id,
+        name,
+        price: Number(price) || 0,
+        image,
+        stock: hasStockLimit ? numericStock : null,
+      },
+      1
+    )
+
+    if (result.ok) {
+      setAdded(true)
+      window.setTimeout(() => setAdded(false), 2000)
+    }
+  }
+
   if (badge) {
+    const numericPrice = Number(price) || 0
+    const originalPrice = Number(compareAtPrice)
+    const showOriginalPrice =
+      Number.isFinite(originalPrice) && originalPrice > numericPrice
+
     return (
       <article className="group flex h-full w-full flex-col overflow-hidden rounded-[22px] border border-gray-100 bg-white p-2.5 shadow-[0_8px_24px_rgba(15,23,42,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
         <div className="relative aspect-square w-full shrink-0 overflow-hidden rounded-[16px] bg-gray-100">
@@ -35,11 +69,15 @@ function ProductCard({
           {description && <p className="mt-1 text-xs leading-4 text-gray-500">{description}</p>}
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
             <span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-1.5 text-[10px] font-bold text-gray-950">
-              ${price.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-              {' '}
-              <del className="font-normal text-red-600">
-                ${(compareAtPrice ?? Math.round(price * 1.2)).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-              </del>
+              ${numericPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+              {showOriginalPrice && (
+                <>
+                  {' '}
+                  <del className="font-normal text-red-600">
+                    ${originalPrice.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  </del>
+                </>
+              )}
             </span>
             <Link
               to={detailTo ?? `/current-inventory?product=${id}`}
@@ -48,6 +86,23 @@ function ProductCard({
               {buttonText}
               <i aria-hidden="true" className="fa-solid fa-arrow-up-right-from-square"></i>
             </Link>
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={!available}
+              aria-label={`Add ${name} to cart`}
+              title={available ? 'Add to cart' : 'Out of stock'}
+              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[11px] transition-colors ${
+                added
+                  ? 'border-emerald-500 bg-emerald-500 text-white'
+                  : 'border-gray-200 bg-white text-gray-900 hover:border-[#F7CF21] hover:bg-[#F7CF21]'
+              } disabled:cursor-not-allowed disabled:opacity-40`}
+            >
+              <i
+                aria-hidden="true"
+                className={added ? 'ri-check-line' : 'ri-shopping-cart-2-line'}
+              ></i>
+            </button>
           </div>
         </div>
       </article>

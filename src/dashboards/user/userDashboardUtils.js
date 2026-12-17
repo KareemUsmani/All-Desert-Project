@@ -3,6 +3,7 @@
 export const USER_NAV_ITEMS = [
   { label: 'Overview', icon: 'ri-dashboard-3-line', to: '/user/dashboard' },
   { label: 'My Bookings', icon: 'ri-calendar-check-line', to: '/user/bookings' },
+  { label: 'My Orders', icon: 'ri-shopping-bag-3-line', to: '/orders' },
   { label: 'Book Appliance', icon: 'ri-tools-line', to: '/user/book-appliance' },
   { label: 'Notifications', icon: 'ri-notification-3-line', to: '/user/notifications' },
   { label: 'My Profile', icon: 'ri-user-3-line', to: '/user/profile' },
@@ -21,6 +22,24 @@ export const bookingStatusStyles = {
   assigned: 'bg-sky-50 text-sky-600',
   'in-progress': 'bg-violet-50 text-violet-600',
   completed: 'bg-emerald-50 text-emerald-600',
+  cancelled: 'bg-red-50 text-red-600',
+}
+
+export const ORDER_STATUSES = [
+  'pending',
+  'confirmed',
+  'processing',
+  'shipped',
+  'delivered',
+  'cancelled',
+]
+
+export const orderStatusStyles = {
+  pending: 'bg-amber-50 text-amber-600',
+  confirmed: 'bg-sky-50 text-sky-600',
+  processing: 'bg-violet-50 text-violet-600',
+  shipped: 'bg-blue-50 text-blue-600',
+  delivered: 'bg-emerald-50 text-emerald-600',
   cancelled: 'bg-red-50 text-red-600',
 }
 
@@ -76,6 +95,14 @@ export const formatDateTime = (value) => {
 }
 
 export const shortBookingId = (id = '') => id.slice(-6).toUpperCase()
+
+export const shortOrderId = (id = '') => id.slice(-6).toUpperCase()
+
+export const formatMoney = (value = 0) =>
+  `$${Number(value || 0).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`
 
 export const getInitials = (name = '') => {
   const parts = name.trim().split(/\s+/).filter(Boolean)

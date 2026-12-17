@@ -23,6 +23,7 @@ function Login() {
   const location = useLocation()
   const adminRequired = Boolean(location.state?.adminRequired)
   const technicianRequired = Boolean(location.state?.technicianRequired)
+  const userRequired = Boolean(location.state?.userRequired)
   const formik = useFormik({
     initialValues: {
       email: '',
@@ -37,8 +38,6 @@ function Login() {
           email: values.email.trim(),
           password: values.password,
         })
-
-        console.log('Login successful:', response.data)
 
         // Save JWT Token
         const token = response.data.token
@@ -85,8 +84,6 @@ function Login() {
         }
 
       } catch (error) {
-        console.log('Login Error:', error.response?.data)
-
         setStatus(
           error.response?.data?.message ||
           'Invalid email or password'
@@ -126,18 +123,20 @@ function Login() {
             </p>
           </div>
 
-          {(adminRequired || technicianRequired) && (
+          {(adminRequired || technicianRequired || userRequired) && (
             <p className="mb-6 flex items-start gap-2 rounded-lg border border-[#F7CF21]/60 bg-[#FFF9DE] px-4 py-3 text-sm text-[#7a6a2e]">
               <i className="ri-shield-user-line mt-0.5 text-base" aria-hidden="true" />
               <span>
                 {adminRequired
                   ? 'Admin access required. Please sign in with an administrator account.'
-                  : 'Technician access required. Please sign in with a technician account.'}
+                  : technicianRequired
+                    ? 'Technician access required. Please sign in with a technician account.'
+                    : 'Customer access required. Please sign in with a customer account.'}
               </span>
             </p>
           )}
 
-          <form onSubmit={formik.handleSubmit} className="space-y-5">
+          <form onSubmit={formik.handleSubmit} autoComplete="off" className="space-y-5">
 
             {/* Email */}
             <div>
@@ -157,7 +156,7 @@ function Login() {
                   id="email"
                   name="email"
                   type="email"
-                  autoComplete="email"
+                  autoComplete="off"
                   placeholder="you@example.com"
                   value={formik.values.email}
                   onChange={formik.handleChange}
@@ -200,7 +199,7 @@ function Login() {
                   id="password"
                   name="password"
                   type="password"
-                  autoComplete="current-password"
+                  autoComplete="new-password"
                   placeholder="Enter your password"
                   value={formik.values.password}
                   onChange={formik.handleChange}

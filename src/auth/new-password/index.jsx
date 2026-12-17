@@ -45,13 +45,11 @@ function NewPassword() {
           throw new Error('Email or OTP is missing. Please verify OTP again.')
         }
 
-        const response = await axiosInstance.post('/auth/reset-password', {
+        await axiosInstance.post('/auth/reset-password', {
           email,
           otp,
           newPassword: values.password,
         })
-
-        console.log('Reset Password:', response.data)
 
         navigate('/login', {
           state: {

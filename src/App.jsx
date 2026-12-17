@@ -1,9 +1,12 @@
 import './App.css'
 import Routes from './utils/Routes.jsx'
+import { CartProvider } from './context/CartContext.jsx'
 
 function App() {
   return (
-    <Routes />
+    <CartProvider>
+      <Routes />
+    </CartProvider>
   )
 }
 

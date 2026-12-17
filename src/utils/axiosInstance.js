@@ -29,19 +29,6 @@ axiosInstance.interceptors.response.use(
         return response;
     },
     (error) => {
-
-        if (error.response) {
-            console.log('API Error:', error.response.data);
-
-            console.log('Status Code:', error.response.status);
-        } 
-        else if (error.request) {
-            console.log('Server is not responding');
-        } 
-        else {
-            console.log('Error:', error.message);
-        }
-
         return Promise.reject(error);
     }
 );

@@ -5,6 +5,8 @@ import PageBanner from '../../../components/page-banner'
 import axiosInstance from '../../../utils/axiosInstance'
 import { getLoggedInUser } from '../../../utils/getLoggedInUser'
 import UserAvatar from '../user-avatar'
+import ProfileImageUpload from '../../../components/profile-image-upload'
+import EmailChangeForm from '../../../components/email-change'
 import {
   USER_NAV_ITEMS,
   formatDate,
@@ -24,9 +26,22 @@ function UserProfile() {
 
   const [username, setUsername] = useState('')
   const [image, setImage] = useState('')
+  const [imageFile, setImageFile] = useState(null)
+  const [removeImage, setRemoveImage] = useState(false)
+  const [imagePreview, setImagePreview] = useState('')
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    if (!imageFile) {
+      setImagePreview('')
+      return undefined
+    }
+    const objectUrl = URL.createObjectURL(imageFile)
+    setImagePreview(objectUrl)
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [imageFile])
 
   async function fetchProfile(silent = false) {
     if (!silent) setLoading(true)
@@ -36,6 +51,8 @@ function UserProfile() {
       setProfile(user)
       setUsername(user?.username || '')
       setImage(user?.image || '')
+      setImageFile(null)
+      setRemoveImage(false)
       setLoadError('')
     } catch (error) {
       console.error('Profile API Error:', error)
@@ -62,16 +79,32 @@ function UserProfile() {
     setMessage('')
 
     try {
-      const response = await axiosInstance.put('/auth/profile', {
-        username: username.trim(),
-        image: image.trim(),
-      })
+      let response
+
+      if (imageFile || removeImage) {
+        const formData = new FormData()
+        formData.append('username', username.trim())
+        if (imageFile) {
+          formData.append('image', imageFile)
+        } else {
+          formData.append('image', '')
+        }
+        response = await axiosInstance.put('/auth/profile', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        })
+      } else {
+        response = await axiosInstance.put('/auth/profile', {
+          username: username.trim(),
+        })
+      }
 
       const updated = response.data?.user
       if (updated) {
         setProfile(updated)
         setUsername(updated.username || '')
         setImage(updated.image || '')
+        setImageFile(null)
+        setRemoveImage(false)
 
         try {
           const stored = JSON.parse(localStorage.getItem('user') || '{}')
@@ -79,9 +112,11 @@ function UserProfile() {
         } catch {
           localStorage.setItem('user', JSON.stringify(updated))
         }
+
+        window.dispatchEvent(new CustomEvent('all-desert:profile-updated', { detail: updated }))
       }
 
-      setMessage('Profile updated successfully.')
+      setMessage(response.data?.message || 'Profile updated successfully.')
     } catch (error) {
       console.error('Update profile error:', error)
       setFormError(getApiError(error, 'Profile update nahi ho saka.'))
@@ -90,8 +125,24 @@ function UserProfile() {
     }
   }
 
+  function handleEmailChanged(updated) {
+    if (!updated) return
+    setProfile((current) => ({ ...(current || {}), ...updated }))
+
+    try {
+      const stored = JSON.parse(localStorage.getItem('user') || '{}')
+      localStorage.setItem('user', JSON.stringify({ ...stored, ...updated }))
+    } catch {
+      localStorage.setItem('user', JSON.stringify(updated))
+    }
+
+    window.dispatchEvent(new CustomEvent('all-desert:profile-updated', { detail: updated }))
+  }
+
   const displayName = username || profile?.username || cachedUser.name || 'Customer'
-  const previewImage = image.trim() ? resolveImageUrl(image) : profile?.image
+  const savedImagePreview = removeImage ? '' : resolveImageUrl(image)
+  const previewImage = imagePreview || savedImagePreview
+  const hasImage = Boolean(previewImage)
 
   return (
     <DashboardShell
@@ -165,7 +216,7 @@ function UserProfile() {
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
+                  <div className="sm:col-span-2">
                     <label
                       htmlFor="user-username"
                       className="mb-1.5 block text-sm font-medium text-gray-700"
@@ -185,42 +236,34 @@ function UserProfile() {
                     />
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="user-email"
-                      className="mb-1.5 block text-sm font-medium text-gray-700"
-                    >
-                      Email
-                    </label>
-                    <input
-                      id="user-email"
-                      value={profile?.email || ''}
-                      className={inputClass}
-                      disabled
-                    />
-                    <p className="mt-1 text-xs text-gray-400">
-                      Email change ke liye backend support chahiye.
-                    </p>
-                  </div>
-
                   <div className="sm:col-span-2">
-                    <label
-                      htmlFor="user-image"
-                      className="mb-1.5 block text-sm font-medium text-gray-700"
-                    >
-                      Profile image URL
-                    </label>
-                    <input
-                      id="user-image"
-                      value={image}
-                      onChange={(event) => {
-                        setImage(event.target.value)
+                    <span className="mb-1.5 block text-sm font-medium text-gray-700">
+                      Profile photo
+                    </span>
+                    <ProfileImageUpload
+                      previewSrc={previewImage}
+                      name={displayName}
+                      file={imageFile}
+                      hasImage={hasImage}
+                      disabled={saving}
+                      inputId="user-profile-image"
+                      showAvatar={false}
+                      onSelectFile={(file) => {
+                        setImageFile(file)
+                        setRemoveImage(false)
                         setFormError('')
                         setMessage('')
                       }}
-                      placeholder="https://... or /uploads/photo.jpg"
-                      className={inputClass}
+                      onRemove={() => {
+                        setImageFile(null)
+                        setRemoveImage(true)
+                        setFormError('')
+                        setMessage('')
+                      }}
                     />
+                    <p className="mt-1.5 text-xs text-gray-400">
+                      Choose a photo from your device or drag and drop it here.
+                    </p>
                   </div>
                 </div>
 
@@ -262,6 +305,29 @@ function UserProfile() {
                 </div>
               </form>
             )}
+          </div>
+        </section>
+
+        <section className="user-list-card">
+          <div className="flex items-start gap-3 border-b border-gray-100 px-5 py-5 sm:px-6">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FBEBA0] text-lg text-[#7a6a2e]">
+              <i className="ri-mail-check-line" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-base font-semibold text-gray-950">Email Address</h2>
+              <p className="mt-0.5 text-sm text-gray-500">
+                Change your login email. We&apos;ll send a verification code to the new address.
+              </p>
+            </div>
+          </div>
+
+          <div className="px-5 py-5 sm:px-6">
+            <EmailChangeForm
+              currentEmail={profile?.email || cachedUser.email || ''}
+              pendingEmail={profile?.pendingEmail || ''}
+              inputClass={inputClass}
+              onChanged={handleEmailChanged}
+            />
           </div>
         </section>
 

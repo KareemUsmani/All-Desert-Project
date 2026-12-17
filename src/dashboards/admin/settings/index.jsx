@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import DashboardShell from '../../../components/dashboard-shell'
 import PageBanner from '../../../components/page-banner'
 import axiosInstance from '../../../utils/axiosInstance'
+import ProfileImageUpload from '../../../components/profile-image-upload'
+import EmailChangeForm from '../../../components/email-change'
 import '../admin-list.css'
 
 const navItems = [
@@ -12,6 +14,9 @@ const navItems = [
   { label: 'Orders', icon: 'ri-shopping-bag-3-line', to: '/admin/orders' },
   { label: 'Bookings', icon: 'ri-calendar-check-line', to: '/admin/bookings' },
   { label: 'Revenue', icon: 'ri-line-chart-line', to: '/admin/revenue' },
+  { label: 'Messages', icon: 'ri-mail-line', to: '/admin/messages' },
+  { label: 'Reviews', icon: 'ri-star-line', to: '/admin/reviews' },
+  { label: 'Bidding', icon: 'ri-hammer-line', to: '/admin/bidding' },
 ]
 
 const inputClass =
@@ -79,9 +84,22 @@ function AdminSettings() {
   const [profileError, setProfileError] = useState('')
   const [username, setUsername] = useState('')
   const [image, setImage] = useState('')
+  const [imageFile, setImageFile] = useState(null)
+  const [removeImage, setRemoveImage] = useState(false)
+  const [imagePreview, setImagePreview] = useState('')
   const [savingProfile, setSavingProfile] = useState(false)
   const [profileMessage, setProfileMessage] = useState('')
   const [profileFormError, setProfileFormError] = useState('')
+
+  useEffect(() => {
+    if (!imageFile) {
+      setImagePreview('')
+      return undefined
+    }
+    const objectUrl = URL.createObjectURL(imageFile)
+    setImagePreview(objectUrl)
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [imageFile])
 
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -103,6 +121,8 @@ function AdminSettings() {
         setProfile(user)
         setUsername(user?.username || '')
         setImage(user?.image || '')
+        setImageFile(null)
+        setRemoveImage(false)
         setProfileError('')
       } catch (error) {
         if (!active) return
@@ -133,14 +153,31 @@ function AdminSettings() {
     setProfileMessage('')
 
     try {
-      const response = await axiosInstance.put('/auth/profile', {
-        username: username.trim(),
-        image: image.trim(),
-      })
+      let response
+
+      if (imageFile || removeImage) {
+        const formData = new FormData()
+        formData.append('username', username.trim())
+        if (imageFile) {
+          formData.append('image', imageFile)
+        } else {
+          formData.append('image', '')
+        }
+        response = await axiosInstance.put('/auth/profile', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        })
+      } else {
+        response = await axiosInstance.put('/auth/profile', {
+          username: username.trim(),
+        })
+      }
 
       const updated = response.data?.user
       setProfile(updated)
-      setProfileMessage('Profile updated successfully.')
+      setImage(updated?.image || '')
+      setImageFile(null)
+      setRemoveImage(false)
+      setProfileMessage(response.data?.message || 'Profile updated successfully.')
 
       if (updated) {
         try {
@@ -149,6 +186,8 @@ function AdminSettings() {
         } catch {
           localStorage.setItem('user', JSON.stringify(updated))
         }
+
+        window.dispatchEvent(new CustomEvent('all-desert:profile-updated', { detail: updated }))
       }
     } catch (error) {
       console.error('Update profile error:', error)
@@ -156,6 +195,20 @@ function AdminSettings() {
     } finally {
       setSavingProfile(false)
     }
+  }
+
+  function handleEmailChanged(updated) {
+    if (!updated) return
+    setProfile((current) => ({ ...(current || {}), ...updated }))
+
+    try {
+      const stored = JSON.parse(localStorage.getItem('user') || '{}')
+      localStorage.setItem('user', JSON.stringify({ ...stored, ...updated }))
+    } catch {
+      localStorage.setItem('user', JSON.stringify(updated))
+    }
+
+    window.dispatchEvent(new CustomEvent('all-desert:profile-updated', { detail: updated }))
   }
 
   async function handlePasswordChange(event) {
@@ -199,7 +252,8 @@ function AdminSettings() {
     }
   }
 
-  const avatarSrc = resolveImageUrl(profile?.image || image)
+  const savedAvatarSrc = removeImage ? '' : resolveImageUrl(image || profile?.image)
+  const avatarSrc = imagePreview || savedAvatarSrc
   const displayName = username || profile?.username || 'Admin'
 
   return (
@@ -242,6 +296,7 @@ function AdminSettings() {
                   {getInitials(displayName)}
                   {avatarSrc && (
                     <img
+                      key={avatarSrc}
                       src={avatarSrc}
                       alt=""
                       className="absolute inset-0 h-full w-full object-cover"
@@ -264,7 +319,7 @@ function AdminSettings() {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <div>
+                <div className="sm:col-span-2">
                   <label htmlFor="admin-username" className="mb-1.5 block text-sm font-medium text-gray-700">
                     Username
                   </label>
@@ -277,32 +332,34 @@ function AdminSettings() {
                   />
                 </div>
 
-                <div>
-                  <label htmlFor="admin-email" className="mb-1.5 block text-sm font-medium text-gray-700">
-                    Email
-                  </label>
-                  <input
-                    id="admin-email"
-                    value={profile?.email || ''}
-                    className={inputClass}
-                    disabled
-                  />
-                  <p className="mt-1 text-xs text-gray-400">
-                    Email change ke liye backend support chahiye.
-                  </p>
-                </div>
-
                 <div className="sm:col-span-2">
-                  <label htmlFor="admin-image" className="mb-1.5 block text-sm font-medium text-gray-700">
-                    Profile image URL
-                  </label>
-                  <input
-                    id="admin-image"
-                    value={image}
-                    onChange={(event) => setImage(event.target.value)}
-                    placeholder="https://... or /uploads/photo.jpg"
-                    className={inputClass}
+                  <span className="mb-1.5 block text-sm font-medium text-gray-700">
+                    Profile photo
+                  </span>
+                  <ProfileImageUpload
+                    previewSrc={avatarSrc}
+                    name={displayName}
+                    file={imageFile}
+                    hasImage={Boolean(avatarSrc)}
+                    disabled={savingProfile}
+                    inputId="admin-profile-image"
+                    showAvatar={false}
+                    onSelectFile={(file) => {
+                      setImageFile(file)
+                      setRemoveImage(false)
+                      setProfileFormError('')
+                      setProfileMessage('')
+                    }}
+                    onRemove={() => {
+                      setImageFile(null)
+                      setRemoveImage(true)
+                      setProfileFormError('')
+                      setProfileMessage('')
+                    }}
                   />
+                  <p className="mt-1.5 text-xs text-gray-400">
+                    Choose a photo from your device or drag and drop it here.
+                  </p>
                 </div>
               </div>
 
@@ -338,6 +395,19 @@ function AdminSettings() {
               </div>
             </form>
           )}
+        </SettingsCard>
+
+        <SettingsCard
+          icon="ri-mail-check-line"
+          title="Email Address"
+          description="Change the email used to sign in to your admin account. A verification code will be sent to the new address."
+        >
+          <EmailChangeForm
+            currentEmail={profile?.email || ''}
+            pendingEmail={profile?.pendingEmail || ''}
+            inputClass={inputClass}
+            onChanged={handleEmailChanged}
+          />
         </SettingsCard>
 
         <SettingsCard

@@ -1,16 +1,33 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import PageBanner from '../../components/page-banner'
 
 const faqs = [
   {
-    question: 'The expense windows adapted sir. Wrong widen drawn.',
+    question: 'How do I book an appliance repair?',
     answer:
-      'Share your appliance type and issue, pick a time slot, and our technician will confirm the visit. We service all major brands and models.',
+      'Open Appliance Repairs, choose your appliance type, describe the issue and pick a preferred date. Our team assigns a technician and confirms the visit with you.',
   },
-  { question: 'Six curiosity day assurance bed necessary?' },
-  { question: 'Produce say the ten moments parties?' },
-  { question: 'Simple innate summer fat appear basket his desire joy?' },
-  { question: 'Outward clothes promise at gravity do excited?' },
+  {
+    question: 'How can I track my order or package?',
+    answer:
+      'Sign in and open My Orders to see live order status, or visit My Brought Packages for a quick view of active, delivered and cancelled orders.',
+  },
+  {
+    question: 'What payment methods do you accept?',
+    answer:
+      'You can pay with cash or by debit/credit card at the time of delivery. Online card payments will be available once our payment gateway is connected.',
+  },
+  {
+    question: 'Can I cancel or change my order?',
+    answer:
+      'Orders that are still pending can be cancelled from My Orders. Once an order is confirmed or shipped, please contact us and our team will assist you.',
+  },
+  {
+    question: 'How do I leave a review?',
+    answer:
+      'Sign in with your customer account, open the product page and use the Write a Review form. Your review appears on the product page and on our home page.',
+  },
 ]
 
 function Help() {
@@ -42,8 +59,7 @@ function Help() {
                   </button>
                   {isOpen && (
                     <p className="border-t border-gray-100 px-5 py-4 text-sm leading-6 text-gray-600">
-                      {faq.answer ||
-                        'Our support team can help with this. Send us a message and we will get back to you within one business day.'}
+                      {faq.answer}
                     </p>
                   )}
                 </div>
@@ -59,12 +75,18 @@ function Help() {
               End-to-end appliance repair and support in a single place. Reach out and our team will help you
               out.
             </p>
-            <a
-              href="mailto:kareemusmani80@gmail.com"
+            <Link
+              to="/contact-us"
               className="mt-8 inline-flex w-full items-center justify-center gap-3 rounded bg-[#F7CF21] px-5 py-3 text-sm font-semibold text-gray-950 transition hover:bg-yellow-400"
             >
-              Shoot A Direct Mail
+              Contact Support
               <i className="ri-arrow-right-line" aria-hidden="true" />
+            </Link>
+            <a
+              href="mailto:kareemusmani80@gmail.com"
+              className="mt-4 text-xs font-medium text-gray-600 underline underline-offset-2 hover:text-gray-900"
+            >
+              Or email kareemusmani80@gmail.com
             </a>
           </aside>
         </div>

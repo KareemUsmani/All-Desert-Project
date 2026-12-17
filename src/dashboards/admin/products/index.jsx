@@ -13,6 +13,9 @@ const navItems = [
   { label: 'Orders', icon: 'ri-shopping-bag-3-line', to: '/admin/orders' },
   { label: 'Bookings', icon: 'ri-calendar-check-line', to: '/admin/bookings' },
   { label: 'Revenue', icon: 'ri-line-chart-line', to: '/admin/revenue' },
+  { label: 'Messages', icon: 'ri-mail-line', to: '/admin/messages' },
+  { label: 'Reviews', icon: 'ri-star-line', to: '/admin/reviews' },
+  { label: 'Bidding', icon: 'ri-hammer-line', to: '/admin/bidding' },
 ]
 
 const emptyForm = {

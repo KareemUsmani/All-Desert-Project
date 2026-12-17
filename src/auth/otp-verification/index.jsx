@@ -37,12 +37,10 @@ function OtpVerification() {
     onSubmit: async (values, { setSubmitting, setStatus }) => {
       try {
         if (purpose === 'reset-password') {
-          const response = await axiosInstance.post('/auth/verify-reset-otp', {
+          await axiosInstance.post('/auth/verify-reset-otp', {
             email,
             otp: values.otp,
           })
-
-          console.log('Reset OTP Verification:', response.data)
 
           navigate('/new-password', {
             state: {
@@ -55,12 +53,10 @@ function OtpVerification() {
             throw new Error('User ID is missing. Please register again.')
           }
 
-          const response = await axiosInstance.post('/auth/verify-otp', {
+          await axiosInstance.post('/auth/verify-otp', {
             userId,
             otp: values.otp,
           })
-
-          console.log('OTP Verification:', response.data)
 
           navigate('/login', {
             state: {
@@ -85,11 +81,9 @@ function OtpVerification() {
 
   const handleResendOtp = async () => {
     try {
-      const response = await axiosInstance.post('/auth/resend-otp', {
+      await axiosInstance.post('/auth/resend-otp', {
         email,
       })
-
-      console.log('Resend OTP:', response.data)
 
       formik.setStatus({
         type: 'success',
@@ -97,9 +91,11 @@ function OtpVerification() {
       })
 
     } catch (error) {
-      console.log('Error Message:', error.message)
-      console.log('Status:', error.response?.status)
-      console.log('Backend Data:', JSON.stringify(error.response?.data, null, 2))
+      formik.setStatus({
+        type: 'error',
+        message:
+          error.response?.data?.message || 'Unable to resend verification code.',
+      })
     }
   }
 

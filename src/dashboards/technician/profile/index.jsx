@@ -4,6 +4,7 @@ import DashboardShell from '../../../components/dashboard-shell'
 import PageBanner from '../../../components/page-banner'
 import axiosInstance from '../../../utils/axiosInstance'
 import UserAvatar from '../../user/user-avatar'
+import EmailChangeForm from '../../../components/email-change'
 import {
   TECHNICIAN_NAV_ITEMS,
   formatDate,
@@ -50,6 +51,20 @@ function TechnicianProfile() {
   useEffect(() => {
     fetchProfile()
   }, [])
+
+  function handleEmailChanged(updated) {
+    if (!updated) return
+    setUser((current) => ({ ...(current || {}), ...updated }))
+
+    try {
+      const stored = JSON.parse(localStorage.getItem('user') || '{}')
+      localStorage.setItem('user', JSON.stringify({ ...stored, ...updated }))
+    } catch {
+      localStorage.setItem('user', JSON.stringify(updated))
+    }
+
+    window.dispatchEvent(new CustomEvent('all-desert:profile-updated', { detail: updated }))
+  }
 
   const skills = (technician?.skills || []).filter((skill) => skill?.name)
   const displayName = user?.username || 'Technician'
@@ -266,6 +281,29 @@ function TechnicianProfile() {
                   }
                 />
               </dl>
+            </section>
+
+            {/* Email address */}
+            <section className="technician-list-card">
+              <div className="flex items-start gap-3 border-b border-gray-100 px-5 py-5 sm:px-6">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FBEBA0] text-lg text-[#7a6a2e]">
+                  <i className="ri-mail-check-line" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 className="text-base font-semibold text-gray-950">Email Address</h2>
+                  <p className="mt-0.5 text-sm text-gray-500">
+                    Change your login email. We&apos;ll send a verification code to the new address.
+                  </p>
+                </div>
+              </div>
+
+              <div className="px-5 py-5 sm:px-6">
+                <EmailChangeForm
+                  currentEmail={user?.email || ''}
+                  pendingEmail={user?.pendingEmail || ''}
+                  onChanged={handleEmailChanged}
+                />
+              </div>
             </section>
 
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

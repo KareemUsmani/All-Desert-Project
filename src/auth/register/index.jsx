@@ -46,7 +46,6 @@ function Register() {
           email: values.email.trim(),
           password: values.password,
         })
-        console.log('Registration successful:', response.data)
 
         navigate('/otp-verification', {
           state: {
@@ -56,9 +55,6 @@ function Register() {
         })
 
       } catch (error) {
-        alert('Registration failed. Please try again.')
-        console.log('Registration Error:', error.response?.data)
-
         setStatus(
           error.response?.data?.message || 'Registration failed. Please try again.'
         )

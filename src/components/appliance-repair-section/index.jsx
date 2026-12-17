@@ -3,6 +3,7 @@ import refrigeratorRepairImage from '../../assets/image (2).png'
 import dryerRepairImage from '../../assets/image (5).png'
 import washerRepairImage from '../../assets/image (4).png'
 import CommonButton from '../button'
+import RepairBookingForm from '../repair-booking-form'
 
 const refrigeratorServices = [
   'Compressors and Condensers',
@@ -169,6 +170,8 @@ function ApplianceRepairSection() {
             </div>
           </div>
         </div>
+
+        <RepairBookingForm />
 
         <ApplianceDetails
           title="Refrigerator/Freezer"

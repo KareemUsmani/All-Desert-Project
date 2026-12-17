@@ -1,5 +1,6 @@
 import ContactSection from '../../components/contact-section'
 import MarketplaceBanner from '../../components/marketplace-banner'
+import FinancingForm from '../../components/financing-form'
 import acimaPurchaseOption from '../../assets/image (9).png'
 import acimaApplyOption from '../../assets/image (10).png'
 import refrigeratorCustomers from '../../assets/image (11).png'
@@ -78,6 +79,8 @@ function ApplianceFinance() {
           </div>
         </div>
       </section>
+
+      <FinancingForm />
 
       <ContactSection contentWidthClass="max-w-6xl" />
     </main>

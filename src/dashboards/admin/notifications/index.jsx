@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import DashboardShell from '../../../components/dashboard-shell'
 import PageBanner from '../../../components/page-banner'
 import axiosInstance from '../../../utils/axiosInstance'
+import { getReadIds, saveReadIds } from '../../notificationHelpers'
 import '../admin-list.css'
 
 const navItems = [
@@ -13,6 +14,9 @@ const navItems = [
   { label: 'Orders', icon: 'ri-shopping-bag-3-line', to: '/admin/orders' },
   { label: 'Bookings', icon: 'ri-calendar-check-line', to: '/admin/bookings' },
   { label: 'Revenue', icon: 'ri-line-chart-line', to: '/admin/revenue' },
+  { label: 'Messages', icon: 'ri-mail-line', to: '/admin/messages' },
+  { label: 'Reviews', icon: 'ri-star-line', to: '/admin/reviews' },
+  { label: 'Bidding', icon: 'ri-hammer-line', to: '/admin/bidding' },
 ]
 
 const READ_KEY = 'admin-notifications-read'
@@ -38,23 +42,6 @@ const typeMeta = {
     icon: 'ri-user-add-line',
     tone: 'bg-sky-50 text-sky-600',
   },
-}
-
-const getReadIds = () => {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(READ_KEY) || '[]')
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
-const saveReadIds = (ids) => {
-  try {
-    localStorage.setItem(READ_KEY, JSON.stringify(ids))
-  } catch {
-    // Ignore storage errors.
-  }
 }
 
 const shortOrderId = (id = '') => id.slice(-6).toUpperCase()
@@ -93,7 +80,7 @@ function AdminNotifications() {
 
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
-  const [readIds, setReadIds] = useState(() => getReadIds())
+  const [readIds, setReadIds] = useState(() => getReadIds(READ_KEY))
   const [activeFilter, setActiveFilter] = useState('all')
 
   async function fetchNotifications(silent = false) {
@@ -222,14 +209,14 @@ function AdminNotifications() {
     setReadIds((current) => {
       if (current.includes(id)) return current
       const next = [...current, id]
-      saveReadIds(next)
+      saveReadIds(READ_KEY, next)
       return next
     })
   }
 
   function markAllRead() {
     const next = Array.from(new Set([...readIds, ...allItems.map((item) => item.id)]))
-    saveReadIds(next)
+    saveReadIds(READ_KEY, next)
     setReadIds(next)
   }
 

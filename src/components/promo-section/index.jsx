@@ -9,6 +9,7 @@ const promotions = [
     title: 'Appliance Repair',
     image: repairImage,
     buttonText: 'Book An Appointment',
+    to: '/appliance-repairs',
     className: 'md:row-span-2 md:min-h-[500px]',
   },
   {
@@ -16,6 +17,7 @@ const promotions = [
     title: 'Washer & Dryer Sets',
     image: laundryImage,
     buttonText: 'View All',
+    to: '/market-place?search=washer',
     contentClassName: 'items-end justify-center text-right',
   },
   {
@@ -23,6 +25,7 @@ const promotions = [
     title: 'Refrigerators',
     image: refrigeratorImage,
     buttonText: 'View All',
+    to: '/market-place?search=refrigerator',
   },
 ]
 

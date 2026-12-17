@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom'
 import logo from '../../assets/logo.png'
 import axiosInstance from '../../utils/axiosInstance'
 import { getLoggedInUser, normalizeUser } from '../../utils/getLoggedInUser'
+import { fetchUnreadNotificationCount } from '../../dashboards/notificationCounts'
+import { NOTIFICATIONS_UPDATED_EVENT } from '../../dashboards/notificationHelpers'
 
 const profileLinks = [
   { label: 'View Website', icon: 'ri-global-line', to: '/' },
@@ -48,6 +50,7 @@ function DashboardShell({ panelTitle, roleLabel, fallbackName = 'User', navItems
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [user, setUser] = useState(() => getLoggedInUser(fallbackName))
+  const [unreadNotifications, setUnreadNotifications] = useState(0)
   const profileRef = useRef(null)
 
   const isAdminArea = location.pathname.startsWith('/admin')
@@ -61,6 +64,18 @@ function DashboardShell({ panelTitle, roleLabel, fallbackName = 'User', navItems
   if (isAdminArea) notificationsTo = '/admin/notifications'
   else if (isUserArea) notificationsTo = '/user/notifications'
   else if (isTechnicianArea) notificationsTo = '/technician/notifications'
+
+  const notificationRole = isAdminArea
+    ? 'admin'
+    : isTechnicianArea
+      ? 'technician'
+      : isUserArea
+        ? 'user'
+        : user.role === 'admin'
+          ? 'admin'
+          : user.role === 'technician'
+            ? 'technician'
+            : 'user'
   const avatarSrc = resolveAvatarUrl(user.avatar)
 
   // Show the real logged-in account (name, email, avatar) instead of stale
@@ -68,20 +83,35 @@ function DashboardShell({ panelTitle, roleLabel, fallbackName = 'User', navItems
   useEffect(() => {
     let active = true
 
-    axiosInstance
-      .get('/auth/profile')
-      .then((response) => {
-        const profile = response.data?.user
-        if (active && profile) {
-          setUser(normalizeUser(profile, fallbackName))
-        }
-      })
-      .catch(() => {
-        // Keep the locally cached identity when the profile call fails.
-      })
+    const applyProfile = (profile) => {
+      if (active && profile) {
+        setUser(normalizeUser(profile, fallbackName))
+      }
+    }
+
+    const loadProfile = () => {
+      axiosInstance
+        .get('/auth/profile')
+        .then((response) => {
+          applyProfile(response.data?.user)
+        })
+        .catch(() => {
+          // Keep the locally cached identity when the profile call fails.
+        })
+    }
+
+    loadProfile()
+
+    const handleProfileUpdated = (event) => {
+      if (event.detail) applyProfile(event.detail)
+      else loadProfile()
+    }
+
+    window.addEventListener('all-desert:profile-updated', handleProfileUpdated)
 
     return () => {
       active = false
+      window.removeEventListener('all-desert:profile-updated', handleProfileUpdated)
     }
   }, [fallbackName])
 
@@ -93,6 +123,36 @@ function DashboardShell({ panelTitle, roleLabel, fallbackName = 'User', navItems
     setProfileOpen(false)
     setSidebarOpen(false)
   }
+
+  useEffect(() => {
+    let active = true
+
+    const refreshUnreadCount = () => {
+      fetchUnreadNotificationCount(notificationRole)
+        .then((count) => {
+          if (active) setUnreadNotifications(count)
+        })
+        .catch(() => {
+          if (active) setUnreadNotifications(0)
+        })
+    }
+
+    refreshUnreadCount()
+
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, refreshUnreadCount)
+    window.addEventListener('focus', refreshUnreadCount)
+    window.addEventListener('storage', refreshUnreadCount)
+
+    const interval = window.setInterval(refreshUnreadCount, 60000)
+
+    return () => {
+      active = false
+      window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, refreshUnreadCount)
+      window.removeEventListener('focus', refreshUnreadCount)
+      window.removeEventListener('storage', refreshUnreadCount)
+      window.clearInterval(interval)
+    }
+  }, [notificationRole])
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
@@ -257,10 +317,17 @@ function DashboardShell({ panelTitle, roleLabel, fallbackName = 'User', navItems
 
               <Link
                 to={notificationsTo}
-                aria-label="Notifications"
+                aria-label={`Notifications${
+                  unreadNotifications > 0 ? `, ${unreadNotifications} unread` : ''
+                }`}
                 className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-lg text-gray-600 transition hover:border-gray-300 hover:text-gray-950"
               >
                 <i className="ri-notification-3-line" aria-hidden="true" />
+                {unreadNotifications > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#F7CF21] px-1 text-[10px] font-bold text-gray-950 shadow-sm ring-2 ring-white">
+                    {unreadNotifications > 99 ? '99+' : unreadNotifications}
+                  </span>
+                )}
               </Link>
 
               <div className="relative" ref={profileRef}>

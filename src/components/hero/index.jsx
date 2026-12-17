@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import './style.css'
 import CommonButton from '../button'
 import heroSlideOne from '../../assets/bg-slide (1).png'
@@ -9,6 +10,7 @@ const heroSlides = [heroSlideOne, heroSlideTwo, heroSlideThree]
 const slideOrder = [0, 1, 2, 1]
 
 function Hero() {
+  const navigate = useNavigate()
   const [sequenceIndex, setSequenceIndex] = useState(0)
   const activeSlide = slideOrder[sequenceIndex]
 
@@ -58,12 +60,16 @@ function Hero() {
         <div className="btns flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
           <CommonButton
             type="button"
+            onClick={() => {
+              window.location.href = 'tel:+923338185347'
+            }}
             className="w-full rounded border border-[#F7CF21] bg-[#F7CF21] px-4 py-2 text-sm transition-colors hover:border-yellow-400 hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto sm:whitespace-nowrap sm:px-6 sm:text-base"
           >
             Call Us <i aria-hidden="true" className="ri-arrow-right-long-fill"></i>
           </CommonButton>
           <CommonButton
             type="button"
+            onClick={() => navigate('/appliance-repairs')}
             className="w-full rounded border border-[#F7CF21] bg-[#F7CF21] px-4 py-2 text-sm transition-colors hover:border-yellow-400 hover:bg-yellow-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-auto sm:whitespace-nowrap sm:px-6 sm:text-base"
           >
             Book An Appointement <i aria-hidden="true" className="ri-arrow-right-long-fill"></i>

@@ -9,9 +9,13 @@ import {
   USER_NAV_ITEMS,
   bookingStatusStyles,
   formatDate,
+  formatMoney,
   formatStatus,
   getApiError,
+  orderStatusStyles,
+  resolveImageUrl,
   shortBookingId,
+  shortOrderId,
 } from './userDashboardUtils'
 import './user-dashboard.css'
 
@@ -27,6 +31,12 @@ const quickActions = [
     description: 'Track all your service requests',
     icon: 'ri-calendar-check-line',
     to: '/user/bookings',
+  },
+  {
+    label: 'My Orders',
+    description: 'Track your marketplace purchases',
+    icon: 'ri-shopping-bag-3-line',
+    to: '/orders',
   },
   {
     label: 'Edit My Profile',
@@ -72,20 +82,35 @@ function StatusBadge({ status }) {
   )
 }
 
+function OrderStatusBadge({ status }) {
+  return (
+    <span
+      className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${
+        orderStatusStyles[status] || 'bg-gray-100 text-gray-600'
+      }`}
+    >
+      {formatStatus(status)}
+    </span>
+  )
+}
+
 function UserDashboard() {
   const [cachedUser] = useState(() => getLoggedInUser())
   const [profile, setProfile] = useState(null)
   const [bookings, setBookings] = useState([])
+  const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [profileError, setProfileError] = useState('')
   const [bookingsError, setBookingsError] = useState('')
+  const [ordersError, setOrdersError] = useState('')
 
   async function fetchDashboard(silent = false) {
     if (!silent) setLoading(true)
 
-    const [profileResult, bookingsResult] = await Promise.allSettled([
+    const [profileResult, bookingsResult, ordersResult] = await Promise.allSettled([
       axiosInstance.get('/auth/profile'),
       axiosInstance.get('/bookings/my-bookings'),
+      axiosInstance.get('/orders/my-order'),
     ])
 
     if (profileResult.status === 'fulfilled') {
@@ -108,6 +133,16 @@ function UserDashboard() {
       )
     }
 
+    if (ordersResult.status === 'fulfilled') {
+      setOrders(ordersResult.value.data?.orders || [])
+      setOrdersError('')
+    } else {
+      console.error('Orders API Error:', ordersResult.reason)
+      setOrdersError(
+        getApiError(ordersResult.reason, 'Orders load nahi ho sakin.')
+      )
+    }
+
     setLoading(false)
   }
 
@@ -126,7 +161,19 @@ function UserDashboard() {
     }
   }, [bookings])
 
+  const orderStats = useMemo(() => {
+    const count = (statuses) =>
+      orders.filter((order) => statuses.includes(order.status)).length
+
+    return {
+      total: orders.length,
+      active: count(['pending', 'confirmed', 'processing', 'shipped']),
+      delivered: count(['delivered']),
+    }
+  }, [orders])
+
   const recentBookings = useMemo(() => bookings.slice(0, 5), [bookings])
+  const recentOrders = useMemo(() => orders.slice(0, 5), [orders])
 
   const upcomingBooking = useMemo(() => {
     const active = bookings.filter((booking) =>
@@ -229,6 +276,159 @@ function UserDashboard() {
             label="Completed"
             value={loading ? '...' : stats.completed}
           />
+        </section>
+
+        {/* Recent marketplace orders */}
+        <section className="user-list-card" aria-label="Recent orders">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-5">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-semibold text-gray-950">Recent Orders</h2>
+                {!loading && orders.length > 0 && (
+                  <span className="rounded-full bg-[#FBEBA0] px-2.5 py-0.5 text-xs font-semibold text-[#7a6a2e]">
+                    {orderStats.total}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-sm text-gray-500">
+                Your latest marketplace purchases and delivery status.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3">
+              {!loading && orders.length > 0 && (
+                <div className="hidden items-center gap-2 text-xs text-gray-500 sm:flex">
+                  <span className="rounded-full bg-gray-50 px-2.5 py-1 font-medium">
+                    {orderStats.active} active
+                  </span>
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-medium text-emerald-600">
+                    {orderStats.delivered} delivered
+                  </span>
+                </div>
+              )}
+              <Link
+                to="/orders"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8a7617] transition hover:text-gray-900"
+              >
+                View all
+                <i className="ri-arrow-right-line" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="space-y-3 px-5 py-6">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <div key={index} className="h-10 animate-pulse rounded bg-gray-100" />
+              ))}
+            </div>
+          ) : ordersError ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-6 text-sm text-red-600">
+              <span className="flex items-center gap-2">
+                <i className="ri-error-warning-line" aria-hidden="true" />
+                {ordersError}
+              </span>
+              <button
+                type="button"
+                onClick={() => fetchDashboard()}
+                className="font-semibold underline"
+              >
+                Try again
+              </button>
+            </div>
+          ) : recentOrders.length === 0 ? (
+            <div className="py-12 text-center">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FBEBA0]/60 text-2xl text-[#b59b1a]">
+                <i className="ri-shopping-bag-3-line" aria-hidden="true" />
+              </span>
+              <p className="mt-4 text-sm font-semibold text-gray-900">No orders yet</p>
+              <p className="mt-1 text-xs text-gray-500">
+                Shop appliances and parts, and your orders will appear here.
+              </p>
+              <Link
+                to="/market-place"
+                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#F7CF21] px-4 py-2.5 text-sm font-semibold text-gray-950 transition hover:bg-[#e7c01a]"
+              >
+                <i className="ri-store-3-line" aria-hidden="true" />
+                Shop Marketplace
+              </Link>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="user-list-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Order</th>
+                    <th scope="col">Items</th>
+                    <th scope="col">Placed</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentOrders.map((order) => {
+                    const items = order.items || []
+                    const firstItem = items[0]
+                    const extraCount = Math.max(0, items.length - 1)
+                    const imageUrl = resolveImageUrl(firstItem?.product?.image)
+
+                    return (
+                      <tr key={order._id}>
+                        <td className="whitespace-nowrap font-semibold text-gray-900">
+                          #{shortOrderId(order._id)}
+                        </td>
+                        <td>
+                          <div className="flex items-center gap-3">
+                            {imageUrl ? (
+                              <img
+                                src={imageUrl}
+                                alt={firstItem?.product?.name || 'Product'}
+                                className="h-10 w-10 shrink-0 rounded-lg border border-gray-200 object-cover"
+                              />
+                            ) : (
+                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-400">
+                                <i className="ri-image-line" aria-hidden="true" />
+                              </span>
+                            )}
+                            <div className="min-w-0">
+                              <p className="max-w-[16rem] truncate text-sm font-medium text-gray-900">
+                                {firstItem?.product?.name || 'Product unavailable'}
+                              </p>
+                              <p className="text-xs text-gray-400">
+                                Qty {firstItem?.quantity || 0}
+                                {extraCount > 0 ? ` • +${extraCount} more` : ''}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap text-gray-600">
+                          {formatDate(order.createdAt)}
+                        </td>
+                        <td className="whitespace-nowrap font-semibold text-gray-900">
+                          {formatMoney(order.totalAmount)}
+                        </td>
+                        <td>
+                          <OrderStatusBadge status={order.status} />
+                        </td>
+                        <td>
+                          <div className="flex justify-end">
+                            <Link
+                              to="/orders"
+                              aria-label={`View order ${shortOrderId(order._id)}`}
+                              className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:border-[#F7CF21] hover:bg-[#F7CF21]/10 hover:text-gray-900"
+                            >
+                              <i className="ri-eye-line text-base" aria-hidden="true" />
+                            </Link>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
 
         {bookingsError && (

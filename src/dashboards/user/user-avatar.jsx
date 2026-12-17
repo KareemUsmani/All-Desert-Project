@@ -11,6 +11,7 @@ function UserAvatar({ user, sizeClass = 'h-10 w-10 text-sm' }) {
       {getInitials(name)}
       {src && (
         <img
+          key={src}
           src={src}
           alt=""
           className="absolute inset-0 h-full w-full object-cover"

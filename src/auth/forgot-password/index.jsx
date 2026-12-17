@@ -28,14 +28,12 @@ function ForgotPassword() {
 
     onSubmit: async (values, { setSubmitting, setStatus }) => {
       try {
-        const response = await axiosInstance.post(
+        await axiosInstance.post(
           '/auth/forgot-password',
           {
             email: values.email.trim(),
           }
         )
-
-        console.log('Forgot Password:', response.data)
 
         navigate('/otp-verification', {
           state: {
@@ -44,8 +42,6 @@ function ForgotPassword() {
           },
         })
       } catch (error) {
-        console.log('Forgot Password Error:', error.response?.data)
-
         setStatus({
           type: 'error',
           message:
