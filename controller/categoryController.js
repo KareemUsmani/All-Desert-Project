@@ -1,4 +1,5 @@
 
+const mongoose = require('mongoose');
 const Category = require('../models/category');
 
 // Create Category
@@ -65,6 +66,13 @@ const getAllCategories = async (req, res) => {
 
 const getSingleCategory = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid category id'
+            });
+        }
+
         const category = await Category.findById(req.params.id);
 
         if (!category) {
@@ -91,6 +99,13 @@ const getSingleCategory = async (req, res) => {
 
 const updateCategory = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid category id'
+            });
+        }
+
         const { name, description, image, isActive } = req.body;
 
         const category = await Category.findByIdAndUpdate(

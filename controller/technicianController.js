@@ -11,7 +11,7 @@ const getTechnicianProfile = async (req, res) => {
 
         const [user, technician, statusCounts] = await Promise.all([
             User.findById(userId)
-                .select('username email image isVerified role createdAt')
+                .select('username email pendingEmail image isVerified role createdAt')
                 .lean(),
 
             Technician.findOne({ user: userId })

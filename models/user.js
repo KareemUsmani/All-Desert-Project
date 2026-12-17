@@ -29,6 +29,31 @@ const userSchema = new mongoose.Schema({
         default: false
     },
 
+    pendingEmail: {
+        type: String,
+        default: null
+    },
+
+    emailChangeOTP: {
+        type: String,
+        default: null
+    },
+
+    emailChangeOTPExpiry: {
+        type: Date,
+        default: null
+    },
+
+    emailChangeRequestedAt: {
+        type: Date,
+        default: null
+    },
+
+    emailChangeOTPAttempts: {
+        type: Number,
+        default: 0
+    },
+
     resetPasswordOTP: {
         type: String,
         default: null
@@ -42,6 +67,48 @@ const userSchema = new mongoose.Schema({
         type: String,
         enum: ['admin', 'user', 'technician'],
         default: 'user'
+    },
+
+    nickName: {
+        type: String,
+        default: '',
+        trim: true,
+        maxlength: 60
+    },
+
+    gender: {
+        type: String,
+        default: '',
+        trim: true,
+        maxlength: 30
+    },
+
+    country: {
+        type: String,
+        default: '',
+        trim: true,
+        maxlength: 60
+    },
+
+    language: {
+        type: String,
+        default: '',
+        trim: true,
+        maxlength: 40
+    },
+
+    contact: {
+        type: String,
+        default: '',
+        trim: true,
+        maxlength: 30
+    },
+
+    preferences: {
+        offers: {
+            type: Boolean,
+            default: true
+        }
     }
 
 }, { timestamps: true });

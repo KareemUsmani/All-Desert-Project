@@ -1,4 +1,5 @@
 
+const mongoose = require('mongoose');
 const Product = require('../models/product');
 
 // Create Product
@@ -13,11 +14,15 @@ const createProduct = async (req, res) => {
             stock
         } = req.body;
 
+        const imagePath = req.file
+            ? `/uploads/${req.file.filename}`
+            : image;
+
         const product = await Product.create({
             name,
             description,
             price,
-            image,
+            image: imagePath,
             category,
             stock
         });
@@ -203,6 +208,13 @@ const sortProductsByPrice = async (req, res) => {
  // Get Single Product
 const getSingleProduct = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid product id'
+            });
+        }
+
         const product = await Product.findById(req.params.id)
             .populate('category', 'name');
 
@@ -230,6 +242,13 @@ const getSingleProduct = async (req, res) => {
  // Update Product
 const updateProduct = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid product id'
+            });
+        }
+
         const {
             name,
             description,
@@ -245,7 +264,11 @@ const updateProduct = async (req, res) => {
         if (name !== undefined) updateData.name = name;
         if (description !== undefined) updateData.description = description;
         if (price !== undefined) updateData.price = price;
-        if (image !== undefined) updateData.image = image;
+        if (req.file) {
+            updateData.image = `/uploads/${req.file.filename}`;
+        } else if (image !== undefined) {
+            updateData.image = image;
+        }
         if (category !== undefined) updateData.category = category;
         if (stock !== undefined) updateData.stock = stock;
         if (isActive !== undefined) updateData.isActive = isActive;
@@ -284,6 +307,13 @@ const updateProduct = async (req, res) => {
  // Delete Product
 const deleteProduct = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid product id'
+            });
+        }
+
         const product = await Product.findByIdAndDelete(req.params.id);
 
         if (!product) {
@@ -309,6 +339,13 @@ const deleteProduct = async (req, res) => {
 // UPDATE PRODUCT STOCK
 const updateProductStock = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid product id'
+            });
+        }
+
         const { quantity, action } = req.body;
 
         if (!Number.isInteger(quantity) || quantity <= 0) {

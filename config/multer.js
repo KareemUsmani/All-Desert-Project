@@ -1,11 +1,15 @@
 
 const multer = require('multer');
 const path = require('path');
+const fs = require('fs');
+
+const uploadsDir = path.join(__dirname, '..', 'uploads');
 
 // Image storage configuration
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-        cb(null, 'uploads/');
+        fs.mkdirSync(uploadsDir, { recursive: true });
+        cb(null, uploadsDir);
     },
 
     filename: (req, file, cb) => {

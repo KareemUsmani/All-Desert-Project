@@ -6,6 +6,19 @@ const authMiddleware = require('../utils/authMiddleware');
 const roleMiddleware = require('../utils/roleMiddleware');
 const { createCategory, updateCategory } = require('../controller/categoryController');
 const { adminUpdateBookingStatus } = require('../controller/bookingController');
+const {
+    getAllReviews,
+    updateReviewStatus,
+    deleteReview
+} = require('../controller/reviewController');
+const {
+    adminGetAuctions,
+    adminGetAuction,
+    adminCreateAuction,
+    adminUpdateAuction,
+    adminDeleteAuction,
+    adminGetInspections
+} = require('../controller/auctionController');
 
 const {
     createTechnician,
@@ -95,6 +108,71 @@ router.post(
     authMiddleware,
     roleMiddleware('admin'),
     createTechnician
+);
+
+// Reviews moderation (Admin Only)
+router.get(
+    '/reviews',
+    authMiddleware,
+    roleMiddleware('admin'),
+    getAllReviews
+);
+
+router.put(
+    '/reviews/:id/status',
+    authMiddleware,
+    roleMiddleware('admin'),
+    updateReviewStatus
+);
+
+router.delete(
+    '/reviews/:id',
+    authMiddleware,
+    roleMiddleware('admin'),
+    deleteReview
+);
+
+// Bidding auctions + inspection forms (Admin Only)
+router.get(
+    '/auctions',
+    authMiddleware,
+    roleMiddleware('admin'),
+    adminGetAuctions
+);
+
+router.post(
+    '/auctions',
+    authMiddleware,
+    roleMiddleware('admin'),
+    adminCreateAuction
+);
+
+router.get(
+    '/auctions/:id',
+    authMiddleware,
+    roleMiddleware('admin'),
+    adminGetAuction
+);
+
+router.put(
+    '/auctions/:id',
+    authMiddleware,
+    roleMiddleware('admin'),
+    adminUpdateAuction
+);
+
+router.delete(
+    '/auctions/:id',
+    authMiddleware,
+    roleMiddleware('admin'),
+    adminDeleteAuction
+);
+
+router.get(
+    '/inspections',
+    authMiddleware,
+    roleMiddleware('admin'),
+    adminGetInspections
 );
 
 // Create Category

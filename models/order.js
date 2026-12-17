@@ -40,6 +40,24 @@ const orderSchema = new mongoose.Schema({
         required: true
     },
 
+    contactPhone: {
+        type: String,
+        default: '',
+        trim: true
+    },
+
+    paymentMethod: {
+        type: String,
+        enum: ['cod', 'card'],
+        default: 'cod'
+    },
+
+    paymentStatus: {
+        type: String,
+        enum: ['pending', 'paid'],
+        default: 'pending'
+    },
+
     status: {
         type: String,
         enum: [

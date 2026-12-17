@@ -3,11 +3,12 @@ const cors = require('cors');
 
 const express = require('express');
 const cookieParser = require('cookie-parser');
+const path = require('path');
 const connectDB = require('./config/db');
 
 const routes = require('./routes');
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const app = express();
 
 app.use(cors({
@@ -18,6 +19,9 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+
+// Uploaded product images
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Health Check API
 app.get('/health', (req, res) => {

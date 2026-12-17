@@ -1,4 +1,5 @@
- const Booking = require('../models/booking');
+const mongoose = require('mongoose');
+const Booking = require('../models/booking');
 const User = require('../models/user');
 
 
@@ -83,6 +84,20 @@ const assignTechnician = async (req, res) => {
     try {
         const { technicianId } = req.body;
 
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid booking id'
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(technicianId)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid technician id'
+            });
+        }
+
         // Check Technician
         const technician = await User.findOne({
             _id: technicianId,
@@ -156,6 +171,13 @@ const getTechnicianBookings = async (req, res) => {
 
 const updateBookingStatus = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid booking id'
+            });
+        }
+
         const { status } = req.body;
 
         const allowedStatuses = ['in-progress', 'completed'];
@@ -203,6 +225,13 @@ const updateBookingStatus = async (req, res) => {
 
 const cancelBooking = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid booking id'
+            });
+        }
+
         const booking = await Booking.findOneAndUpdate(
             {
                 _id: req.params.id,
@@ -243,6 +272,13 @@ const cancelBooking = async (req, res) => {
 // Admin: update any booking status
 const adminUpdateBookingStatus = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid booking id'
+            });
+        }
+
         const { status } = req.body;
 
         const allowedStatuses = [
