@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import DashboardShell from '../../../components/dashboard-shell'
 import PageBanner from '../../../components/page-banner'
 import axiosInstance from '../../../utils/axiosInstance'
@@ -41,7 +41,7 @@ const formatDate = (value) => {
   })
 }
 
-const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-backend.vercel.app/api').replace(/\/api\/?$/i, '')
 
 const resolveImageUrl = (image) => {
   const value = (image || '').trim()

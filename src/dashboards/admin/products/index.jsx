@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import DashboardShell from '../../../components/dashboard-shell'
 import PageBanner from '../../../components/page-banner'
@@ -47,7 +47,7 @@ const getApiError = (error, fallback) => {
 
 // API baseURL is like http://localhost:3000/api â€” image `/uploads/...` paths
 // belong to the backend origin, while `/products/...` paths come from Vite's public folder.
-const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-backend.vercel.app/api').replace(/\/api\/?$/i, '')
 
 const resolveImageUrl = (image) => {
   const value = (image || '').trim()

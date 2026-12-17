@@ -1,4 +1,4 @@
-﻿// Shared helpers and constants for the customer dashboard pages.
+// Shared helpers and constants for the customer dashboard pages.
 
 export const USER_NAV_ITEMS = [
   { label: 'Overview', icon: 'ri-dashboard-3-line', to: '/user/dashboard' },
@@ -111,7 +111,7 @@ export const getInitials = (name = '') => {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
 }
 
-const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-backend.vercel.app/api').replace(/\/api\/?$/i, '')
 
 export const resolveImageUrl = (image) => {
   const value = (image || '').trim()

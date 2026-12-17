@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import CommonButton from '../button'
 import axiosInstance from '../../utils/axiosInstance'
@@ -7,7 +7,7 @@ import './style.css'
 
 // API baseURL is like http://localhost:3000/api â€” image `/uploads/...` paths
 // belong to the backend origin, while full URLs are used as they are.
-const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-backend.vercel.app/api').replace(/\/api\/?$/i, '')
 
 const resolveImageUrl = (image) => {
   const value = (image || '').trim()

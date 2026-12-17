@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import logo from '../../assets/logo.png'
 import axiosInstance from '../../utils/axiosInstance'
@@ -32,7 +32,7 @@ const technicianProfileLinks = [
   { label: 'My Bookings', icon: 'ri-calendar-check-line', to: '/technician/bookings' },
 ]
 
-const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-backend.vercel.app/api').replace(/\/api\/?$/i, '')
 
 const resolveAvatarUrl = (image) => {
   const value = (image || '').trim()

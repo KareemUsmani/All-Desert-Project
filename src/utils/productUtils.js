@@ -1,6 +1,6 @@
 ﻿// Shared helpers for public product pages (Marketplace, Home, Parts, Details).
 
-export const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
+export const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-backend.vercel.app/api').replace(/\/api\/?$/i, '')
 
 export const resolveImageUrl = (image) => {
   const value = (image || '').trim()
