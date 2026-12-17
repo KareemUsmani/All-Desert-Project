@@ -1,8 +1,10 @@
 
 import axios from 'axios';
 
+const DEFAULT_API_URL = 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api'
+
 const axiosInstance = axios.create({
-    baseURL: import.meta.env.VITE_API_URL,
+    baseURL: (import.meta.env.VITE_API_URL || DEFAULT_API_URL).replace(/\/+$/, ''),
     headers: {
         'Content-Type': 'application/json'
     },

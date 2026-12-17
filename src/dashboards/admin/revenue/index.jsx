@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import DashboardShell from '../../../components/dashboard-shell'
 import PageBanner from '../../../components/page-banner'
@@ -49,9 +49,9 @@ const formatCompactMoney = (value) => {
 }
 
 const formatDate = (value) => {
-  if (!value) return '—'
+  if (!value) return 'â€”'
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
+  if (Number.isNaN(date.getTime())) return 'â€”'
   return date.toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
@@ -60,11 +60,11 @@ const formatDate = (value) => {
 }
 
 const formatStatus = (status = '') =>
-  status ? status.charAt(0).toUpperCase() + status.slice(1) : '—'
+  status ? status.charAt(0).toUpperCase() + status.slice(1) : 'â€”'
 
 const shortOrderId = (id = '') => id.slice(-6).toUpperCase()
 
-const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/i, '')
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
 
 const resolveImageUrl = (image) => {
   const value = (image || '').trim()
@@ -234,7 +234,7 @@ function AdminRevenue() {
                       Monthly Revenue
                     </h2>
                     <p className="mt-1 text-sm text-gray-500">
-                      Delivered orders — last 12 months.
+                      Delivered orders â€” last 12 months.
                     </p>
                   </div>
                   <div className="text-right">
@@ -258,7 +258,7 @@ function AdminRevenue() {
                           <div
                             key={month.key}
                             className="group flex h-full flex-1 flex-col items-center justify-end gap-2"
-                            title={`${month.label} ${month.year} — ${formatMoney(value)} (${
+                            title={`${month.label} ${month.year} â€” ${formatMoney(value)} (${
                               month.orders || 0
                             } order${month.orders === 1 ? '' : 's'})`}
                           >
@@ -497,7 +497,7 @@ function AdminRevenue() {
                                 {order.user?.username || 'Deleted user'}
                               </p>
                               <p className="text-xs text-gray-400">
-                                {order.user?.email || '—'}
+                                {order.user?.email || 'â€”'}
                               </p>
                             </td>
                             <td className="whitespace-nowrap text-gray-600">

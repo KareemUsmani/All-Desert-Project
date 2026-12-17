@@ -1,6 +1,6 @@
-// Shared helpers for public product pages (Marketplace, Home, Parts, Details).
+﻿// Shared helpers for public product pages (Marketplace, Home, Parts, Details).
 
-export const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/i, '')
+export const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
 
 export const resolveImageUrl = (image) => {
   const value = (image || '').trim()
@@ -15,7 +15,7 @@ export const resolveImageUrl = (image) => {
 
 export const formatPrice = (value) => {
   const amount = Number(value)
-  if (!Number.isFinite(amount)) return '—'
+  if (!Number.isFinite(amount)) return 'â€”'
   return amount.toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -30,7 +30,7 @@ export const getCategoryId = (category) => {
 export const truncateText = (text, limit = 90) => {
   const value = String(text || '').trim()
   if (value.length <= limit) return value
-  return `${value.slice(0, limit).trimEnd()}…`
+  return `${value.slice(0, limit).trimEnd()}â€¦`
 }
 
 export const getApiError = (error, fallback) => {

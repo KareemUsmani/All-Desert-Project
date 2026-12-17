@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ContactSection from '../../components/contact-section'
 import MarketplaceBanner from '../../components/marketplace-banner'
 import ProductCard from '../../components/product-card'
 import axiosInstance from '../../utils/axiosInstance'
 
-// API baseURL is like http://localhost:3000/api — image `/uploads/...` paths
+// API baseURL is like http://localhost:3000/api â€” image `/uploads/...` paths
 // belong to the backend origin, while full URLs are used as they are.
-const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/i, '')
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
 
 const resolveImageUrl = (image) => {
   const value = (image || '').trim()
@@ -28,7 +28,7 @@ const getCategoryId = (category) => {
 const truncateText = (text, limit = 90) => {
   const value = String(text || '').trim()
   if (value.length <= limit) return value
-  return `${value.slice(0, limit).trimEnd()}…`
+  return `${value.slice(0, limit).trimEnd()}â€¦`
 }
 
 function CurrentInventory() {

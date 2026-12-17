@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import DashboardShell from '../../../components/dashboard-shell'
 import PageBanner from '../../../components/page-banner'
 import axiosInstance from '../../../utils/axiosInstance'
@@ -39,9 +39,9 @@ const getInitials = (name = '') => {
 }
 
 const formatDate = (value) => {
-  if (!value) return '—'
+  if (!value) return 'â€”'
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
+  if (Number.isNaN(date.getTime())) return 'â€”'
   return date.toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
@@ -57,7 +57,7 @@ const formatRole = (role = 'user') => {
 
 // Image paths: full URLs as-is, `/products/...` from Vite public,
 // `/uploads/...` or bare filenames from backend origin.
-const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/i, '')
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
 
 const resolveImageUrl = (image) => {
   const value = (image || '').trim()
@@ -307,13 +307,13 @@ function AdminUsers() {
                           <UserAvatar user={user} />
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold text-gray-900">
-                              {user.username || '—'}
+                              {user.username || 'â€”'}
                             </p>
                             <p className="text-xs text-gray-400">Joined {formatDate(user.createdAt)}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="text-gray-600">{user.email || '—'}</td>
+                      <td className="text-gray-600">{user.email || 'â€”'}</td>
                       <td>
                         <span
                           className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${
@@ -444,9 +444,9 @@ function AdminUsers() {
                     <UserAvatar user={detailUser} sizeClass="h-12 w-12 text-base" />
                     <div className="min-w-0">
                       <p className="truncate text-base font-semibold text-gray-950">
-                        {detailUser.username || '—'}
+                        {detailUser.username || 'â€”'}
                       </p>
-                      <p className="truncate text-sm text-gray-500">{detailUser.email || '—'}</p>
+                      <p className="truncate text-sm text-gray-500">{detailUser.email || 'â€”'}</p>
                     </div>
                   </div>
 
@@ -499,8 +499,8 @@ function AdminUsers() {
                         Technician profile
                       </p>
                       <p className="mt-1 text-sm text-gray-700">
-                        {details.technicianProfile.phone || 'No phone'} ·{' '}
-                        {Number(details.technicianProfile.experience) || 0} yrs experience ·{' '}
+                        {details.technicianProfile.phone || 'No phone'} Â·{' '}
+                        {Number(details.technicianProfile.experience) || 0} yrs experience Â·{' '}
                         {details.technicianProfile.isApproved ? 'Approved' : 'Pending approval'}
                       </p>
                     </div>

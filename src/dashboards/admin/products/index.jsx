@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import DashboardShell from '../../../components/dashboard-shell'
 import PageBanner from '../../../components/page-banner'
@@ -45,9 +45,9 @@ const getApiError = (error, fallback) => {
   return error.response?.data?.message || fallback
 }
 
-// API baseURL is like http://localhost:3000/api — image `/uploads/...` paths
+// API baseURL is like http://localhost:3000/api â€” image `/uploads/...` paths
 // belong to the backend origin, while `/products/...` paths come from Vite's public folder.
-const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/i, '')
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
 
 const resolveImageUrl = (image) => {
   const value = (image || '').trim()
@@ -421,7 +421,7 @@ function AdminProducts() {
                             </div>
                           </div>
                         </td>
-                        <td className="text-gray-600">{product.category?.name || '—'}</td>
+                        <td className="text-gray-600">{product.category?.name || 'â€”'}</td>
                         <td className="font-medium text-gray-900">
                           ${Number(product.price || 0).toLocaleString('en-US', {
                             minimumFractionDigits: 2,

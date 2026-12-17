@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import CommonButton from '../button'
 import axiosInstance from '../../utils/axiosInstance'
 import { useCart } from '../../context/CartContext'
 import './style.css'
 
-// API baseURL is like http://localhost:3000/api — image `/uploads/...` paths
+// API baseURL is like http://localhost:3000/api â€” image `/uploads/...` paths
 // belong to the backend origin, while full URLs are used as they are.
-const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/i, '')
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
 
 const resolveImageUrl = (image) => {
   const value = (image || '').trim()
@@ -22,7 +22,7 @@ const resolveImageUrl = (image) => {
 
 const formatPrice = (value) => {
   const amount = Number(value)
-  if (!Number.isFinite(amount)) return '—'
+  if (!Number.isFinite(amount)) return 'â€”'
   return amount.toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,

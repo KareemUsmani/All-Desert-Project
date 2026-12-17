@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import DashboardShell from '../../../components/dashboard-shell'
 import PageBanner from '../../../components/page-banner'
 import axiosInstance from '../../../utils/axiosInstance'
@@ -50,9 +50,9 @@ const formatMoney = (value) =>
   })}`
 
 const formatDate = (value) => {
-  if (!value) return '—'
+  if (!value) return 'â€”'
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
+  if (Number.isNaN(date.getTime())) return 'â€”'
   return date.toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
@@ -61,9 +61,9 @@ const formatDate = (value) => {
 }
 
 const formatDateTime = (value) => {
-  if (!value) return '—'
+  if (!value) return 'â€”'
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
+  if (Number.isNaN(date.getTime())) return 'â€”'
   return date.toLocaleString('en-US', {
     year: 'numeric',
     month: 'short',
@@ -74,13 +74,13 @@ const formatDateTime = (value) => {
 }
 
 const formatStatus = (status = '') => {
-  if (!status) return '—'
+  if (!status) return 'â€”'
   return status.charAt(0).toUpperCase() + status.slice(1)
 }
 
 const shortOrderId = (id = '') => id.slice(-6).toUpperCase()
 
-const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/i, '')
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
 
 const resolveImageUrl = (image) => {
   const value = (image || '').trim()
@@ -403,7 +403,7 @@ function AdminOrders() {
                                 {customerName}
                               </p>
                               <p className="truncate text-xs text-gray-400">
-                                {order.user?.email || '—'}
+                                {order.user?.email || 'â€”'}
                               </p>
                             </div>
                           </div>
@@ -504,13 +504,13 @@ function AdminOrders() {
                   <p className="mt-1 text-sm font-semibold text-gray-900">
                     {viewTarget.user?.username || 'Deleted user'}
                   </p>
-                  <p className="truncate text-xs text-gray-500">{viewTarget.user?.email || '—'}</p>
+                  <p className="truncate text-xs text-gray-500">{viewTarget.user?.email || 'â€”'}</p>
                 </div>
                 <div className="rounded-lg border border-gray-200 px-4 py-3">
                   <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
                     Shipping address
                   </p>
-                  <p className="mt-1 text-sm text-gray-700">{viewTarget.shippingAddress || '—'}</p>
+                  <p className="mt-1 text-sm text-gray-700">{viewTarget.shippingAddress || 'â€”'}</p>
                 </div>
               </div>
 
@@ -545,7 +545,7 @@ function AdminOrders() {
                             {product?.name || 'Product unavailable'}
                           </p>
                           <p className="text-xs text-gray-500">
-                            Qty {item.quantity} × {formatMoney(item.price)}
+                            Qty {item.quantity} Ã— {formatMoney(item.price)}
                           </p>
                         </div>
                         <span className="shrink-0 text-sm font-semibold text-gray-900">

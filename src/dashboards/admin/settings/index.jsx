@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import DashboardShell from '../../../components/dashboard-shell'
 import PageBanner from '../../../components/page-banner'
 import axiosInstance from '../../../utils/axiosInstance'
@@ -31,9 +31,9 @@ const getApiError = (error, fallback) => {
 }
 
 const formatDate = (value) => {
-  if (!value) return '—'
+  if (!value) return 'â€”'
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
+  if (Number.isNaN(date.getTime())) return 'â€”'
   return date.toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
@@ -41,7 +41,7 @@ const formatDate = (value) => {
   })
 }
 
-const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/i, '')
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
 
 const resolveImageUrl = (image) => {
   const value = (image || '').trim()
@@ -308,7 +308,7 @@ function AdminSettings() {
                 </span>
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-gray-900">{displayName}</p>
-                  <p className="truncate text-xs text-gray-500">{profile?.email || '—'}</p>
+                  <p className="truncate text-xs text-gray-500">{profile?.email || 'â€”'}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-gray-400">
                     <span className="rounded-full bg-violet-50 px-2 py-0.5 font-semibold text-violet-600">
                       {profile?.role === 'admin' ? 'Administrator' : profile?.role || 'Admin'}

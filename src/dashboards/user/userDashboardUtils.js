@@ -1,4 +1,4 @@
-// Shared helpers and constants for the customer dashboard pages.
+﻿// Shared helpers and constants for the customer dashboard pages.
 
 export const USER_NAV_ITEMS = [
   { label: 'Overview', icon: 'ri-dashboard-3-line', to: '/user/dashboard' },
@@ -63,7 +63,7 @@ export const getApiError = (error, fallback) => {
 }
 
 export const formatStatus = (status = '') => {
-  if (!status) return '—'
+  if (!status) return 'â€”'
   return status
     .split('-')
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
@@ -71,9 +71,9 @@ export const formatStatus = (status = '') => {
 }
 
 export const formatDate = (value) => {
-  if (!value) return '—'
+  if (!value) return 'â€”'
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
+  if (Number.isNaN(date.getTime())) return 'â€”'
   return date.toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
@@ -82,9 +82,9 @@ export const formatDate = (value) => {
 }
 
 export const formatDateTime = (value) => {
-  if (!value) return '—'
+  if (!value) return 'â€”'
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
+  if (Number.isNaN(date.getTime())) return 'â€”'
   return date.toLocaleString('en-US', {
     year: 'numeric',
     month: 'short',
@@ -111,7 +111,7 @@ export const getInitials = (name = '') => {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
 }
 
-const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/i, '')
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
 
 export const resolveImageUrl = (image) => {
   const value = (image || '').trim()

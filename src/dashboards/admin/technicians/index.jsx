@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import DashboardShell from '../../../components/dashboard-shell'
 import PageBanner from '../../../components/page-banner'
 import axiosInstance from '../../../utils/axiosInstance'
@@ -46,9 +46,9 @@ const getInitials = (name = '') => {
 }
 
 const formatDate = (value) => {
-  if (!value) return '—'
+  if (!value) return 'â€”'
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
+  if (Number.isNaN(date.getTime())) return 'â€”'
   return date.toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
@@ -56,7 +56,7 @@ const formatDate = (value) => {
   })
 }
 
-const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/i, '')
+const API_ORIGIN = (import.meta.env.VITE_API_URL || 'https://all-desert-appliance-production-c8b594d4.up.railway.app/api').replace(/\/api\/?$/i, '')
 
 const resolveImageUrl = (image) => {
   const value = (image || '').trim()
@@ -412,17 +412,17 @@ function AdminTechnicians() {
                             <UserAvatar user={technician.user} />
                             <div className="min-w-0">
                               <p className="truncate text-sm font-semibold text-gray-900">
-                                {technician.user?.username || '—'}
+                                {technician.user?.username || 'â€”'}
                               </p>
                               <p className="truncate text-xs text-gray-400">
-                                {technician.user?.email || '—'}
+                                {technician.user?.email || 'â€”'}
                               </p>
                             </div>
                           </div>
                         </td>
                         <td className="text-gray-600">
                           {skills.length === 0 ? (
-                            '—'
+                            'â€”'
                           ) : (
                             <div className="flex flex-wrap gap-1">
                               {visibleSkills.map((skill) => (
@@ -430,7 +430,7 @@ function AdminTechnicians() {
                                   key={skill?._id || skill?.name}
                                   className="inline-flex whitespace-nowrap rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600"
                                 >
-                                  {skill?.name || '—'}
+                                  {skill?.name || 'â€”'}
                                 </span>
                               ))}
                               {extraSkills > 0 && (
@@ -442,7 +442,7 @@ function AdminTechnicians() {
                           )}
                         </td>
                         <td className="whitespace-nowrap text-gray-600">
-                          {technician.phone || '—'}
+                          {technician.phone || 'â€”'}
                         </td>
                         <td className="text-gray-600">{technician.jobs || 0}</td>
                         <td>
@@ -761,9 +761,9 @@ function AdminTechnicians() {
                 <UserAvatar user={viewTarget.user} sizeClass="h-12 w-12 text-base" />
                 <div className="min-w-0">
                   <p className="truncate text-base font-semibold text-gray-950">
-                    {viewTarget.user?.username || '—'}
+                    {viewTarget.user?.username || 'â€”'}
                   </p>
-                  <p className="truncate text-sm text-gray-500">{viewTarget.user?.email || '—'}</p>
+                  <p className="truncate text-sm text-gray-500">{viewTarget.user?.email || 'â€”'}</p>
                 </div>
               </div>
 
@@ -784,12 +784,12 @@ function AdminTechnicians() {
                 </div>
                 <div className="flex items-center justify-between gap-4 px-4 py-3">
                   <dt className="text-sm text-gray-500">Phone</dt>
-                  <dd className="text-sm font-medium text-gray-900">{viewTarget.phone || '—'}</dd>
+                  <dd className="text-sm font-medium text-gray-900">{viewTarget.phone || 'â€”'}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 px-4 py-3">
                   <dt className="text-sm text-gray-500">Address</dt>
                   <dd className="max-w-[60%] text-right text-sm font-medium text-gray-900">
-                    {viewTarget.address || '—'}
+                    {viewTarget.address || 'â€”'}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 px-4 py-3">
@@ -823,7 +823,7 @@ function AdminTechnicians() {
                         key={skill?._id || skill?.name}
                         className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-medium text-gray-600 ring-1 ring-gray-200"
                       >
-                        {skill?.name || '—'}
+                        {skill?.name || 'â€”'}
                       </span>
                     ))
                   )}
