@@ -1,5 +1,5 @@
 
-import applianceImage from '../../assets/image.png'
+import applianceImage from '../../assets/image.webp'
 import AuthImagePanel from '../../components/auth-image-panel'
 import CommonButton from '../../components/button'
 

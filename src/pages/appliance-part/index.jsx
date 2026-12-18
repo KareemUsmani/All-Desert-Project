@@ -3,7 +3,7 @@ import MarketplaceBanner from '../../components/marketplace-banner'
 import ContactSection from '../../components/contact-section'
 import ProductCard from '../../components/product-card'
 import axiosInstance from '../../utils/axiosInstance'
-import partsImage from '../../assets/image 15.png'
+import partsImage from '../../assets/image 15.webp'
 import {
   getApiError,
   getCategoryId,

@@ -7,11 +7,11 @@ import CommonButton from '../button'
 import CategoryCard from './index.jsx'
 import axiosInstance from '../../utils/axiosInstance'
 import { resolveImageUrl } from '../../utils/productUtils'
-import refrigeratorImage from '../../assets/slide 5.png'
-import airConditionerImage from '../../assets/slide 2.png'
-import washerImage from '../../assets/slide 4.png'
-import dryerImage from '../../assets/slide 3.png'
-import fanImage from '../../assets/slide 1.png'
+import refrigeratorImage from '../../assets/slide 5.webp'
+import airConditionerImage from '../../assets/slide 2.webp'
+import washerImage from '../../assets/slide 4.webp'
+import dryerImage from '../../assets/slide 3.webp'
+import fanImage from '../../assets/slide 1.webp'
 
 const fallbackCategories = [
   { id: 'refrigerators', name: 'Refrigerators', image: refrigeratorImage, to: '/market-place' },

@@ -1,7 +1,7 @@
-import repairImage from '../../assets/image 1.png'
-import refrigeratorRepairImage from '../../assets/image (2).png'
-import dryerRepairImage from '../../assets/image (5).png'
-import washerRepairImage from '../../assets/image (4).png'
+import repairImage from '../../assets/image 1.webp'
+import refrigeratorRepairImage from '../../assets/image (2).webp'
+import dryerRepairImage from '../../assets/image (5).webp'
+import washerRepairImage from '../../assets/image (4).webp'
 import CommonButton from '../button'
 import RepairBookingForm from '../repair-booking-form'
 

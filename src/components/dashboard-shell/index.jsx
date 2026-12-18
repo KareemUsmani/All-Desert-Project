@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import logo from '../../assets/logo.png'
+import logo from '../../assets/logo.webp'
 import axiosInstance from '../../utils/axiosInstance'
 import { getLoggedInUser, normalizeUser } from '../../utils/getLoggedInUser'
 import { fetchUnreadNotificationCount } from '../../dashboards/notificationCounts'

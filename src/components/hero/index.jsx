@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import './style.css'
 import CommonButton from '../button'
-import heroSlideOne from '../../assets/bg-slide (1).png'
-import heroSlideTwo from '../../assets/bg-slide (2).png'
-import heroSlideThree from '../../assets/bg-slide (3).png'
+import heroSlideOne from '../../assets/bg-slide (1).webp'
+import heroSlideTwo from '../../assets/bg-slide (2).webp'
+import heroSlideThree from '../../assets/bg-slide (3).webp'
 
 const heroSlides = [heroSlideOne, heroSlideTwo, heroSlideThree]
 const slideOrder = [0, 1, 2, 1]

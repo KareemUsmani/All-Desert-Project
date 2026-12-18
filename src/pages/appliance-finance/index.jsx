@@ -1,13 +1,13 @@
 import ContactSection from '../../components/contact-section'
 import MarketplaceBanner from '../../components/marketplace-banner'
 import FinancingForm from '../../components/financing-form'
-import acimaPurchaseOption from '../../assets/image (9).png'
-import acimaApplyOption from '../../assets/image (10).png'
-import refrigeratorCustomers from '../../assets/image (11).png'
-import americanFirstFinance from '../../assets/image (12).png'
-import refrigeratorDelivery from '../../assets/image (13).png'
-import koalafiPaymentOptions from '../../assets/image (14).png'
-import koalafiBanner from '../../assets/image 16.png'
+import acimaPurchaseOption from '../../assets/image (9).webp'
+import acimaApplyOption from '../../assets/image (10).webp'
+import refrigeratorCustomers from '../../assets/image (11).webp'
+import americanFirstFinance from '../../assets/image (12).webp'
+import refrigeratorDelivery from '../../assets/image (13).webp'
+import koalafiPaymentOptions from '../../assets/image (14).webp'
+import koalafiBanner from '../../assets/image 16.webp'
 
 function ApplianceFinance() {
   return (

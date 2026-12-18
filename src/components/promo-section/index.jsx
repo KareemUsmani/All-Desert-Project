@@ -1,7 +1,7 @@
 import PromoCard from '../promo-card'
-import repairImage from '../../assets/image 1.png'
-import laundryImage from '../../assets/image 2.png'
-import refrigeratorImage from '../../assets/image 3.png'
+import repairImage from '../../assets/image 1.webp'
+import laundryImage from '../../assets/image 2.webp'
+import refrigeratorImage from '../../assets/image 3.webp'
 
 const promotions = [
   {

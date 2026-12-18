@@ -1,4 +1,4 @@
-import logo from '../../assets/logo.png'
+import logo from '../../assets/logo.webp'
 
 function AuthImagePanel({ backgroundImage, dimBackground = true, className = '' }) {
   const imageLayer = dimBackground

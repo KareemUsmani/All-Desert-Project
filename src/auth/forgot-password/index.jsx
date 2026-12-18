@@ -4,8 +4,8 @@ import { useFormik } from 'formik'
 import * as Yup from 'yup'
 import axiosInstance from '../../utils/axiosInstance'
 
-import logo from '../../assets/logo.png'
-import backgroundImage from '../../assets/forgot-password-background.png'
+import logo from '../../assets/logo.webp'
+import backgroundImage from '../../assets/forgot-password-background.webp'
 import AuthImagePanel from '../../components/auth-image-panel'
 import CommonButton from '../../components/button'
 

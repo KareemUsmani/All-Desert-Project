@@ -3,8 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useFormik } from 'formik'
 import * as Yup from 'yup'
 
-import logo from '../../assets/logo.png'
-import applianceImage from '../../assets/image.png'
+import logo from '../../assets/logo.webp'
+import applianceImage from '../../assets/image.webp'
 import AuthImagePanel from '../../components/auth-image-panel'
 import CommonButton from '../../components/button'
 

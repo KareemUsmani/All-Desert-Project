@@ -7,7 +7,7 @@ import { useCart } from '../../context/CartContext'
 import { getApiError, resolveImageUrl } from '../../utils/productUtils'
 import { getLoggedInUser } from '../../utils/getLoggedInUser'
 import ProfileImageUpload from '../../components/profile-image-upload'
-import personAvatar from '../../assets/person 1.png'
+import personAvatar from '../../assets/person 1.webp'
 
 const fields = [
   { label: 'Full Name', placeholder: 'Your full name', name: 'username' },

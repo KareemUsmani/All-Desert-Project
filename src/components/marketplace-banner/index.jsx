@@ -1,4 +1,4 @@
-import bannerImage from '../../assets/banner.png'
+import bannerImage from '../../assets/banner.webp'
 import './style.css'
 
 function MarketplaceBanner() {

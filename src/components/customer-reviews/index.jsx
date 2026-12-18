@@ -4,7 +4,7 @@ import CommonButton from '../button'
 import ReviewCard from '../review-card'
 import axiosInstance from '../../utils/axiosInstance'
 import { resolveImageUrl } from '../../utils/productUtils'
-import technicianImage from '../../assets/person 2.png'
+import technicianImage from '../../assets/person 2.webp'
 
 const formatReviewDate = (value) => {
   if (!value) return ''
